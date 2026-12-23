@@ -938,6 +938,55 @@ button.secondary:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 12px;
+  user-select: none;
+  width: fit-content;
+}
+
+.field label.check {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.check-box {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1.5px solid var(--line-strong);
+  color: transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.check input:checked + .check-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.check input:focus-visible + .check-box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+input.linked {
+  color: var(--muted);
+  cursor: default;
+}
+
 .hint {
   margin: 0;
   color: var(--warn);

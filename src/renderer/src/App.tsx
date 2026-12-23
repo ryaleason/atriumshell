@@ -319,7 +319,7 @@ export default function App() {
               onSelect={select}
               onRename={(id, name) => {
                 const t = terminals.find((x) => x.id === id)
-                if (t) update({ ...t, name })
+                if (t) update({ ...t, name, nameFromFolder: false })
               }}
               onEdit={openEdit}
               onClose={close}

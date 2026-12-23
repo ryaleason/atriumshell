@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { TerminalConfig } from '../../../shared/types'
-import { FolderOpen } from 'lucide-react'
+import { Check, FolderOpen } from 'lucide-react'
 import { COLORS, PRESETS } from '../constants'
 import { ICON_NAMES, IconTile, TERMINAL_ICONS } from '../icons'
+
+/** Last part of a path: "~/Projects/my-app/" gives "my-app", "~" gives "Home". */
+export function folderName(cwd: string): string {
+  const trimmed = cwd.trim().replace(/[\\/]+$/, '')
+  if (trimmed === '') return cwd.trim() ? '/' : 'Home'
+  if (trimmed === '~') return 'Home'
+  const parts = trimmed.split(/[\\/]/)
+  return parts[parts.length - 1] || trimmed
+}
 
 interface Props {
   mode: 'new' | 'edit'
@@ -14,7 +23,12 @@ interface Props {
 export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
   const [draft, setDraft] = useState<TerminalConfig>(initial)
   const set = <K extends keyof TerminalConfig>(k: K, v: TerminalConfig[K]): void =>
-    setDraft((d) => ({ ...d, [k]: v }))
+    setDraft((d) => {
+      const next = { ...d, [k]: v }
+      // While linked, the name follows the folder.
+      if (next.nameFromFolder) next.name = folderName(next.cwd)
+      return next
+    })
 
   const launchChanged = draft.cwd !== initial.cwd || draft.command !== initial.command
 
@@ -69,7 +83,7 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
                       ...d,
                       icon: p.icon,
                       color: p.color,
-                      name: p.name,
+                      name: d.nameFromFolder ? folderName(d.cwd) : p.name,
                       command: p.command
                     }))
                   }
@@ -86,11 +100,24 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
           <label htmlFor="f-name">Name</label>
           <input
             id="f-name"
-            autoFocus
+            autoFocus={!draft.nameFromFolder}
             value={draft.name}
             placeholder="e.g. Claude · Project X"
+            readOnly={draft.nameFromFolder}
+            className={draft.nameFromFolder ? 'linked' : ''}
             onChange={(e) => set('name', e.target.value)}
           />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!!draft.nameFromFolder}
+              onChange={(e) => set('nameFromFolder', e.target.checked)}
+            />
+            <span className="check-box">
+              <Check size={12} strokeWidth={3} />
+            </span>
+            Use the folder name as the title
+          </label>
         </div>
 
         <div className="field">

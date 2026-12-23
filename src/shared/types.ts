@@ -11,6 +11,8 @@ export interface TerminalConfig {
   cwd: string
   /** Command typed into the shell after it starts. Empty means a plain shell. */
   command: string
+  /** Keep the name equal to the folder's name. */
+  nameFromFolder?: boolean
 }
 
 export type ThemePref = 'light' | 'dark' | 'system'
