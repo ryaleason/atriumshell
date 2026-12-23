@@ -378,26 +378,28 @@ button.secondary:hover {
 .term-item {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px 8px 16px;
-  border-radius: 8px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 18px;
+  border-radius: 10px;
   cursor: pointer;
   user-select: none;
   border: 1px solid transparent;
+  transition: background 0.12s;
 }
 
-/* The terminal's color, as a thin bar instead of an icon tile. */
+/* The terminal's color: a short bar that grows when the terminal is active. */
 .term-item::before {
   content: '';
   position: absolute;
-  left: 6px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 2px;
+  left: 7px;
+  top: 50%;
+  height: 14px;
+  width: 4px;
+  transform: translateY(-50%);
+  border-radius: 4px;
   background: var(--accent);
-  opacity: 0.45;
+  transition: height 0.15s;
 }
 
 .term-item:hover {
@@ -410,7 +412,8 @@ button.secondary:hover {
 }
 
 .term-item.active::before {
-  opacity: 1;
+  height: calc(100% - 20px);
+  min-height: 14px;
 }
 
 .term-item.drop-target {
@@ -422,23 +425,48 @@ button.secondary:hover {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
+}
+
+.term-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .term-name {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.term-item:not(.active) .term-name {
+  color: var(--text-2);
+}
+
 .term-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--muted);
   font-size: 11px;
-  font-family: 'JetBrains Mono', Menlo, monospace;
   white-space: nowrap;
   overflow: hidden;
+}
+
+.term-folder {
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.term-sep {
+  opacity: 0.6;
 }
 
 .branch {
@@ -456,7 +484,11 @@ button.secondary:hover {
 }
 
 .term-sub .branch {
-  margin: 0 8px 0 0;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
 }
 
 .term-last {
@@ -467,13 +499,6 @@ button.secondary:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 2px;
-}
-
-.term-item .status-dot,
-.term-item .term-key,
-.term-item .term-actions {
-  margin-top: 4px;
 }
 
 .plain-icon {
@@ -484,6 +509,46 @@ button.secondary:hover {
   padding: 3px 6px;
   font-weight: 600;
   border-radius: 6px;
+}
+
+/* Status as a word, only when there is something to notice. */
+.status-tag {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.status-tag.busy {
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.status-tag.attention {
+  color: #b7791f;
+  background: rgba(245, 165, 36, 0.14);
+}
+
+[data-theme='dark'] .status-tag.attention {
+  color: #f5b53d;
+}
+
+.status-tag.exited {
+  color: var(--muted);
+  background: var(--glass-hover);
+}
+
+.status-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1s ease-in-out infinite;
 }
 
 .status-dot {
@@ -513,9 +578,15 @@ button.secondary:hover {
   }
 }
 
+/* Switch shortcuts appear only while Ctrl / Cmd is held. */
 .term-key {
+  display: none;
   color: var(--muted);
   font-size: 10px;
+}
+
+.sidebar.show-keys .term-key {
+  display: inline-block;
 }
 
 .term-actions {
@@ -527,7 +598,8 @@ button.secondary:hover {
   display: flex;
 }
 
-.term-item:hover .term-key {
+.sidebar.show-keys .term-item:hover .term-actions,
+.term-item:hover .status-tag {
   display: none;
 }
 

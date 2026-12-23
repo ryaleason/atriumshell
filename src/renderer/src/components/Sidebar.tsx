@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pencil, X } from 'lucide-react'
 import type { TerminalConfig } from '../../../shared/types'
 import { modKey } from '../constants'
@@ -29,6 +29,7 @@ export default function Sidebar(props: Props) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
+  const keysShown = useModifierHeld()
 
   const finishRename = (id: string, value: string): void => {
     const name = value.trim()
@@ -37,11 +38,16 @@ export default function Sidebar(props: Props) {
   }
 
   return (
-    <aside className="sidebar">
+    <aside className={'sidebar' + (keysShown ? ' show-keys' : '')}>
 
       <div className="term-list">
         {terminals.map((t, i) => {
           const st = exited[t.id] !== undefined ? 'exited' : status[t.id] || 'idle'
+          const place = props.places[t.id] || ''
+          const folder = place.split('/').pop() || place
+          // The folder is noise when the terminal is already named after it.
+          const showFolder = folder.toLowerCase() !== t.name.toLowerCase()
+          const branch = props.branches[t.id]
           return (
             <div
               key={t.id}
@@ -85,15 +91,20 @@ export default function Sidebar(props: Props) {
                     }}
                   />
                 ) : (
-                  <span className="term-name">{t.name}</span>
+                  <div className="term-head">
+                    <span className="term-name">{t.name}</span>
+                    <StatusTag st={st} />
+                  </div>
                 )}
-                <span className="term-sub">
-                  {props.branches[t.id] && <Branch name={props.branches[t.id]!} />}
-                  {props.places[t.id]}
-                </span>
+                {(showFolder || branch) && (
+                  <span className="term-sub">
+                    {showFolder && <span className="term-folder">{folder}</span>}
+                    {showFolder && branch && <span className="term-sep">·</span>}
+                    {branch && <Branch name={branch} />}
+                  </span>
+                )}
                 {props.lastLines[t.id] && <span className="term-last">{props.lastLines[t.id]}</span>}
               </div>
-              <span className={'status-dot ' + st} title={statusLabel(st)} />
               {i < 9 && (
                 <kbd className="term-key">
                   {modKey}
@@ -128,6 +139,36 @@ export default function Sidebar(props: Props) {
       </div>
     </aside>
   )
+}
+
+/** Small text tag for the states worth noticing; nothing when idle. */
+function StatusTag({ st }: { st: string }) {
+  if (st === 'idle') return null
+  const text = st === 'busy' ? 'running' : st === 'attention' ? 'done' : 'exited'
+  return (
+    <span className={'status-tag ' + st} title={statusLabel(st)}>
+      {st === 'busy' && <span className="status-pulse" />}
+      {text}
+    </span>
+  )
+}
+
+/** True while Ctrl (Cmd on macOS) is held, to show the switch shortcuts only then. */
+function useModifierHeld(): boolean {
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    const update = (e: KeyboardEvent): void => setHeld(e.ctrlKey || e.metaKey)
+    const clear = (): void => setHeld(false)
+    window.addEventListener('keydown', update)
+    window.addEventListener('keyup', update)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keydown', update)
+      window.removeEventListener('keyup', update)
+      window.removeEventListener('blur', clear)
+    }
+  }, [])
+  return held
 }
 
 function statusLabel(st: string): string {
