@@ -7,7 +7,7 @@ import type { TerminalConfig } from '../../../shared/types'
 import { clearDetectedUrl, lineReaders, onTerminalData, serializers, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
 import { ExternalLink, Maximize2 } from 'lucide-react'
-import { Branch, PlainIcon } from '../icons'
+import { AccountTag, Branch, PlainIcon } from '../icons'
 import { isClaudeCommand, isMac } from '../constants'
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   /** Bumped to restart the process with a fresh terminal. */
   generation: number
   exitCode: number | undefined
+  /** 'incognito' or a saved account's name; missing for the main account. */
+  accountLabel?: string
   dark: boolean
   /** Text size in pixels. */
   fontSize: number
@@ -140,9 +142,12 @@ export default function TerminalView(props: Props) {
       }
       return ''
     })
-    serializers.set(id, () =>
-      serializer.serialize({ scrollback: 2000, excludeAltBuffer: true, excludeModes: true })
-    )
+    // Incognito terminals keep nothing: their output is never saved.
+    if (c.account !== 'incognito') {
+      serializers.set(id, () =>
+        serializer.serialize({ scrollback: 2000, excludeAltBuffer: true, excludeModes: true })
+      )
+    }
     term.open(el)
     termRef.current = term
     fitRef.current = fit
@@ -181,7 +186,7 @@ export default function TerminalView(props: Props) {
     // On the first start after AgentDeck opens, show what this terminal printed last time.
     // Claude terminals are skipped: resuming the conversation shows its history itself.
     const restore =
-      generation === 0 && !isClaudeCommand(c.command)
+      generation === 0 && !isClaudeCommand(c.command) && c.account !== 'incognito'
         ? window.api.loadScrollback(id)
         : Promise.resolve(null)
 
@@ -198,7 +203,8 @@ export default function TerminalView(props: Props) {
           command: c.command,
           cols: term.cols,
           rows: term.rows,
-          claudeSessionId: c.claudeSessionId
+          claudeSessionId: c.claudeSessionId,
+          account: c.account
         })
       })
       .then((res) => {
@@ -269,6 +275,7 @@ export default function TerminalView(props: Props) {
       <div className="pane-header" onDoubleClick={props.onMaximize}>
         <PlainIcon icon={config.icon} color={config.color} size={14} />
         <span className="pane-name">{config.name}</span>
+        {props.accountLabel && <AccountTag label={props.accountLabel} />}
         <span className="pane-sub">
           {props.place}
           {props.branch && <Branch name={props.branch} />}

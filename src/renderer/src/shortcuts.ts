@@ -2,6 +2,7 @@ import { isMac } from './constants'
 
 export type ShortcutAction =
   | { type: 'new' }
+  | { type: 'incognito' }
   | { type: 'switch'; index: number }
   | { type: 'next' }
   | { type: 'prev' }
@@ -14,6 +15,7 @@ export type ShortcutAction =
 export function matchShortcut(e: KeyboardEvent): ShortcutAction | null {
   const mod = isMac ? e.metaKey : e.ctrlKey
   if (mod && e.shiftKey && !e.altKey && e.code === 'KeyT') return { type: 'new' }
+  if (mod && e.shiftKey && !e.altKey && e.code === 'KeyN') return { type: 'incognito' }
   if (mod && !e.shiftKey && !e.altKey && /^Digit[1-9]$/.test(e.code)) {
     return { type: 'switch', index: Number(e.code.slice(5)) - 1 }
   }

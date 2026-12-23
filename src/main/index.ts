@@ -5,6 +5,7 @@ import path from 'path'
 import { PtyManager, expandHome } from './pty'
 import { gitBranch } from './git'
 import { loadResume, saveResume } from './resume'
+import { forgetAccount, forgetAllIncognito, forgetIncognito } from './accounts'
 import {
   deleteScrollback,
   loadScrollback,
@@ -139,6 +140,11 @@ ipcMain.on('scrollback:saveAll', (e, items: [string, string][]) => {
   e.returnValue = true
 })
 ipcMain.on('scrollback:delete', (_e, id: string) => deleteScrollback(id))
+ipcMain.on('incognito:forget', (_e, id: string) => {
+  ptys.kill(id)
+  forgetIncognito(id)
+})
+ipcMain.on('account:forget', (_e, id: string) => forgetAccount(id))
 
 ipcMain.handle('dialog:pickFolder', async (_e, current: string) => {
   if (!win) return null
@@ -183,6 +189,8 @@ function setupMenu(): void {
 }
 
 app.whenReady().then(() => {
+  // Incognito terminals never come back, so whatever they left behind can go.
+  forgetAllIncognito()
   ptys.setPendingResume(loadResume())
   setupMenu()
   createWindow()
@@ -199,4 +207,5 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   noteRunningPrograms()
   ptys.killAll()
+  forgetAllIncognito()
 })

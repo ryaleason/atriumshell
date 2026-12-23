@@ -1540,3 +1540,34 @@ button.topbar-name {
 button.topbar-name:hover {
   background: var(--glass-hover);
 }
+
+/* ---------- Accounts ---------- */
+
+.account-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-2);
+  background: var(--glass-hover);
+}
+
+.account-tag.incognito {
+  color: #e4e4e7;
+  background: #3f3f46;
+}
+
+[data-theme='light'] .account-tag.incognito,
+:root:not([data-theme='dark']) .account-tag.incognito {
+  color: #fafafa;
+  background: #52525b;
+}
+
+.pane-header .account-tag {
+  margin-left: 2px;
+}

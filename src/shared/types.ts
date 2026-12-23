@@ -20,6 +20,14 @@ export interface TerminalConfig {
   claudeSessionId?: string
   /** Group (project) this terminal belongs to. Missing means no group. */
   groupId?: string
+  /** Saved account id, 'incognito' (temporary, nothing saved), or missing for the main account. */
+  account?: string
+}
+
+/** A separate set of AI sign-ins, kept between restarts. */
+export interface Account {
+  id: string
+  name: string
 }
 
 export interface TerminalGroup {
@@ -55,6 +63,7 @@ export interface Workspace {
   sizes?: Partial<Record<LayoutMode, LayoutSizes>>
   /** Terminal text size in pixels. */
   fontSize?: number
+  accounts?: Account[]
 }
 
 export interface SpawnOptions {
@@ -64,6 +73,8 @@ export interface SpawnOptions {
   cols: number
   rows: number
   claudeSessionId?: string
+  /** Saved account id, 'incognito', or missing for the main account. */
+  account?: string
 }
 
 export type SpawnResult =

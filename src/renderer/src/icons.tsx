@@ -1,6 +1,8 @@
 import {
   Bot,
+  CircleUserRound,
   GitBranch,
+  HatGlasses,
   Brain,
   Bug,
   Container,
@@ -66,6 +68,24 @@ export function PlainIcon({ icon, color, size = 15 }: { icon: string; color: str
 }
 
 /** A git branch name with its icon. */
+/** Which sign-ins a terminal uses: 'incognito' or a saved account's name. */
+export function AccountTag({ label }: { label: string }) {
+  const incognito = label === 'incognito'
+  return (
+    <span
+      className={'account-tag' + (incognito ? ' incognito' : '')}
+      title={
+        incognito
+          ? 'Incognito: separate AI sign-ins, nothing saved, forgotten when closed'
+          : `Uses the AI sign-ins of the "${label}" account`
+      }
+    >
+      {incognito ? <HatGlasses size={11} strokeWidth={2.2} /> : <CircleUserRound size={11} strokeWidth={2.2} />}
+      {label}
+    </span>
+  )
+}
+
 export function Branch({ name }: { name: string }) {
   return (
     <span className="branch">

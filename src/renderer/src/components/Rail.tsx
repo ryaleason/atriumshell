@@ -1,4 +1,4 @@
-import { Monitor, Moon, Plus, Sun } from 'lucide-react'
+import { HatGlasses, Monitor, Moon, Plus, Sun } from 'lucide-react'
 import type { ThemePref } from '../../../shared/types'
 import { modKey } from '../constants'
 
@@ -12,17 +12,26 @@ const THEME_LABEL: Record<ThemePref, string> = {
 
 interface Props {
   onNew: () => void
+  onNewIncognito: () => void
   theme: ThemePref
   onTheme: (t: ThemePref) => void
 }
 
-export default function Rail({ onNew, theme, onTheme }: Props) {
+export default function Rail({ onNew, onNewIncognito, theme, onTheme }: Props) {
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
 
   return (
     <nav className="rail">
       <button className="rail-btn filled" title={`New terminal (${modKey}+Shift+T)`} onClick={onNew}>
         <Plus size={18} strokeWidth={2.2} />
+      </button>
+
+      <button
+        className="rail-btn"
+        title={`New incognito terminal: separate AI sign-ins, nothing saved (${modKey}+Shift+N)`}
+        onClick={onNewIncognito}
+      >
+        <HatGlasses size={17} />
       </button>
 
       <button

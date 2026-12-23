@@ -5,6 +5,7 @@ import path from 'path'
 import type { WebContents } from 'electron'
 import type { SpawnOptions, SpawnResult } from '../shared/types'
 import { foregroundCommandLine, resumePlan } from './resume'
+import { INCOGNITO, claudeConfigDir, shellSetup } from './accounts'
 
 export function expandHome(p: string): string {
   if (p === '~') return os.homedir()
@@ -39,7 +40,7 @@ export function isClaudeCommand(command: string): boolean {
 }
 
 /** Claude Code keeps a project's conversations in ~/.claude/projects/<folder with non-alphanumerics as "-">. */
-function claudeSessionFile(cwd: string, sessionId: string): string {
+function claudeSessionFile(configDir: string, cwd: string, sessionId: string): string {
   let real = cwd
   try {
     real = fs.realpathSync(cwd)
@@ -47,7 +48,7 @@ function claudeSessionFile(cwd: string, sessionId: string): string {
     // Keep the path as given.
   }
   const dir = real.replace(/[^a-zA-Z0-9]/g, '-')
-  return path.join(os.homedir(), '.claude', 'projects', dir, sessionId + '.jsonl')
+  return path.join(configDir, 'projects', dir, sessionId + '.jsonl')
 }
 
 /**
@@ -58,14 +59,15 @@ function claudeSessionFile(cwd: string, sessionId: string): string {
 function withClaudeSession(
   command: string,
   cwd: string,
-  sessionId: string | undefined
+  sessionId: string | undefined,
+  configDir: string
 ): { command: string; resumed: boolean } {
   if (!sessionId || !isClaudeCommand(command) || CLAUDE_SESSION_FLAGS.test(command)) {
     return { command, resumed: false }
   }
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return { command, resumed: false }
   const rest = command.trim().slice('claude'.length)
-  if (fs.existsSync(claudeSessionFile(cwd, sessionId))) {
+  if (fs.existsSync(claudeSessionFile(configDir, cwd, sessionId))) {
     return { command: `claude --resume ${sessionId}${rest}`, resumed: true }
   }
   return { command: `claude --session-id ${sessionId}${rest}`, resumed: false }
@@ -77,6 +79,8 @@ export class PtyManager {
   private shellNames = new Map<string, string>()
   /** Programs to start again in terminals without a startup command, used once each. */
   private pendingResume: Record<string, string> = {}
+  /** Incognito terminals: never noted for bringing back. */
+  private incognito = new Set<string>()
 
   setPendingResume(commands: Record<string, string>): void {
     this.pendingResume = commands
@@ -86,6 +90,7 @@ export class PtyManager {
   foregroundCommands(): Record<string, string> {
     const out: Record<string, string> = {}
     for (const [id, p] of this.sessions) {
+      if (this.incognito.has(id)) continue
       const cmd = foregroundCommandLine(p.pid)
       if (cmd) out[id] = cmd
     }
@@ -115,12 +120,15 @@ export class PtyManager {
     try {
       const shell = defaultShell()
       this.shellNames.set(opts.id, path.basename(shell).replace(/\.exe$/i, ''))
-      const p = pty.spawn(shell, [], {
+      if (opts.account === INCOGNITO) this.incognito.add(opts.id)
+      else this.incognito.delete(opts.id)
+      const setup = shellSetup(shell, opts.account, opts.id)
+      const p = pty.spawn(shell, setup?.args ?? [], {
         name: 'xterm-256color',
         cols: Math.max(2, opts.cols),
         rows: Math.max(2, opts.rows),
         cwd,
-        env: childEnv(opts.id)
+        env: { ...childEnv(opts.id), ...setup?.env }
       })
       this.sessions.set(opts.id, p)
       p.onData((data) => this.send('pty:data', opts.id, data))
@@ -129,10 +137,15 @@ export class PtyManager {
         this.sessions.delete(opts.id)
         this.send('pty:exit', opts.id, exitCode)
       })
-      const { command, resumed } = withClaudeSession(opts.command.trim(), cwd, opts.claudeSessionId)
+      const { command, resumed } = withClaudeSession(
+        opts.command.trim(),
+        cwd,
+        opts.claudeSessionId,
+        claudeConfigDir(opts.account, opts.id)
+      )
       if (command) {
         p.write(command + '\r')
-      } else if (this.pendingResume[opts.id]) {
+      } else if (this.pendingResume[opts.id] && !this.incognito.has(opts.id)) {
         // No startup command, but something was running when AgentDeck closed: bring it back.
         const plan = resumePlan(this.pendingResume[opts.id])
         p.write(plan.run ? plan.text + '\r' : plan.text)

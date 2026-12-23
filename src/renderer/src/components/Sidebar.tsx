@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pencil, X } from 'lucide-react'
 import type { TerminalConfig } from '../../../shared/types'
 import { modKey } from '../constants'
-import { Branch } from '../icons'
+import { AccountTag, Branch } from '../icons'
 
 interface Props {
   terminals: TerminalConfig[]
@@ -19,6 +19,8 @@ interface Props {
   branches: Record<string, string | null | undefined>
   /** Last output line, for long-running commands such as dev servers. */
   lastLines: Record<string, string>
+  /** 'incognito' or account name per terminal id. */
+  accountLabels: Record<string, string>
 }
 
 export default function Sidebar(props: Props) {
@@ -96,8 +98,9 @@ export default function Sidebar(props: Props) {
                     )}
                   </div>
                 )}
-                {(showFolder || branch) && (
+                {(showFolder || branch || props.accountLabels[t.id]) && (
                   <span className="term-sub">
+                    {props.accountLabels[t.id] && <AccountTag label={props.accountLabels[t.id]} />}
                     {showFolder && <span className="term-folder">{folder}</span>}
                     {showFolder && branch && <span className="term-sep">·</span>}
                     {branch && <Branch name={branch} />}

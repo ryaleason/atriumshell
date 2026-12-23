@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  Account,
   LayoutMode,
   LayoutSizes,
   TerminalConfig,
@@ -111,6 +112,7 @@ export default function App() {
   const [lastLines, setLastLines] = useState<Record<string, string>>({})
   const terminalsBoxRef = useRef<HTMLDivElement>(null)
   const [fontSize, setFontSize] = useState(FONT_DEFAULT)
+  const [accounts, setAccounts] = useState<Account[]>([])
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [flash, setFlash] = useState<{ id: string; key: number } | null>(null)
   const [systemDark, setSystemDark] = useState(
@@ -138,6 +140,7 @@ export default function App() {
       if (ws?.sidebarHidden) setSidebarHidden(true)
       if (ws?.groups) setGroups(ws.groups)
       if (ws?.sizes) setSizes(ws.sizes)
+      if (ws?.accounts) setAccounts(ws.accounts)
       if (ws?.fontSize) setFontSize(Math.min(FONT_MAX, Math.max(FONT_MIN, ws.fontSize)))
       if (ws?.activeGroupId && ws.groups?.some((g) => g.id === ws.activeGroupId)) {
         setActiveGroupId(ws.activeGroupId)
@@ -157,21 +160,24 @@ export default function App() {
   // Save on every change, debounced.
   useEffect(() => {
     if (!loaded) return
+    // Incognito terminals are never saved: they are gone after a restart.
+    const kept = terminals.filter((t) => t.account !== 'incognito')
     const ws: Workspace = {
       version: 1,
-      terminals,
-      activeId,
+      terminals: kept,
+      activeId: kept.some((t) => t.id === activeId) ? activeId : (kept[0]?.id ?? null),
       theme,
       layout,
       sidebarHidden,
       groups,
       activeGroupId,
       sizes,
-      fontSize
+      fontSize,
+      accounts
     }
     const t = setTimeout(() => window.api.saveWorkspace(ws), 300)
     return () => clearTimeout(t)
-  }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes, fontSize])
+  }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes, fontSize, accounts])
 
   // Show the name big for a moment whenever you switch terminal (not on start).
   const flashedFor = useRef<string | null | undefined>(undefined)
@@ -334,6 +340,26 @@ export default function App() {
     })
   }, [])
 
+  /** A throwaway terminal in the current folder: its own AI sign-ins, nothing saved. */
+  const openIncognito = useCallback(() => {
+    const current = terminalsRef.current.find((t) => t.id === activeRef.current)
+    const t = newTerminal({
+      name: 'Incognito',
+      color: '#6b7280',
+      cwd: current?.cwd ?? '~',
+      account: 'incognito',
+      groupId: activeGroupIdRef.current ?? undefined
+    })
+    setTerminals((ts) => [...ts, t])
+    setActiveId(t.id)
+  }, [])
+
+  const createAccount = (name: string): Account => {
+    const account = { id: crypto.randomUUID(), name }
+    setAccounts((as) => [...as, account])
+    return account
+  }
+
   const openEdit = useCallback((id: string) => {
     const t = terminalsRef.current.find((x) => x.id === id)
     if (t) setDialog({ mode: 'edit', initial: t })
@@ -354,6 +380,7 @@ export default function App() {
     lastSavedAt.delete(id)
     startedAt.delete(id)
     window.api.deleteScrollback(id)
+    if (t.account === 'incognito') window.api.forgetIncognito(id)
   }
 
   /** Indexes are in the visible list; the move happens in the full list. */
@@ -383,6 +410,9 @@ export default function App() {
         case 'new':
           openNew()
           break
+        case 'incognito':
+          openIncognito()
+          break
         case 'switch':
           if (ts[action.index]) select(ts[action.index].id)
           break
@@ -410,7 +440,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [dialog, switcherOpen, openNew, openEdit, select])
+  }, [dialog, switcherOpen, openNew, openIncognito, openEdit, select])
 
   const saveDialog = (config: TerminalConfig, restartAfter: boolean): void => {
     if (!dialog) return
@@ -437,6 +467,12 @@ export default function App() {
     places[t.id] = shortPath(t.cwd, home)
     branchOf[t.id] = branches[t.cwd]
   }
+  const accountName = Object.fromEntries(accounts.map((a) => [a.id, a.name]))
+  const accountLabels: Record<string, string> = {}
+  for (const t of terminals) {
+    if (t.account === 'incognito') accountLabels[t.id] = 'incognito'
+    else if (t.account) accountLabels[t.id] = accountName[t.account] ?? 'other account'
+  }
   const showUrl = (t: TerminalConfig): string | undefined =>
     isClaudeCommand(t.command) ? undefined : urls[t.id]
 
@@ -444,7 +480,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="backdrop" aria-hidden />
-      <Rail onNew={() => openNew()} theme={theme} onTheme={setTheme} />
+      <Rail onNew={() => openNew()} onNewIncognito={openIncognito} theme={theme} onTheme={setTheme} />
 
       <div className="card">
         <header className="topbar">
@@ -533,6 +569,7 @@ export default function App() {
               places={places}
               branches={branchOf}
               lastLines={lastLines}
+              accountLabels={accountLabels}
             />
           )}
 
@@ -559,6 +596,7 @@ export default function App() {
                   exitCode={exited[t.id]}
                   dark={dark}
                   fontSize={fontSize}
+                  accountLabel={accountLabels[t.id]}
                   onRestart={() => restart(t.id)}
                   onFocus={() => {
                     if (activeRef.current !== t.id) select(t.id)
@@ -640,6 +678,8 @@ export default function App() {
           mode={dialog.mode}
           initial={dialog.initial}
           groups={groups}
+          accounts={accounts}
+          onCreateAccount={createAccount}
           onSave={saveDialog}
           onCancel={() => setDialog(null)}
         />

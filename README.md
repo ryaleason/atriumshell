@@ -13,6 +13,8 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Nothing lost on close.** Your terminals, their order, layout and settings come back the next time you open AgentDeck. Each terminal's recent output (last 2,000 lines) is saved too and shown again above the new prompt.
 - **Know where you type.** When you switch terminal, its name shows big for a moment, so a prompt never goes to the wrong agent.
 - **Go to a terminal by name.** Press `Ctrl+Shift+K` (or click the name at the top) and type part of its name, folder or group.
+- **Several AI accounts.** Give a terminal its own account in the edit dialog (AI account, then New account) and sign in once inside it: `claude`, `codex` and `opencode` there use that account, while other terminals keep your main one.
+- **Incognito terminals.** The incognito button on the left (`Ctrl+Shift+N`) opens a throwaway terminal with fresh AI sign-ins. Its output and shell history are not saved, and everything, sign-ins included, is deleted when it closes.
 - **Programs come back.** In a terminal without a startup command, whatever was running when you closed AgentDeck starts again: AI agents (`claude`, `agy`, `opencode`) continue their latest conversation with `--continue`, editors, monitors and dev servers simply run again, and anything else is typed at the prompt for you to confirm with Enter. (Linux for now.)
 - **Claude conversations resume.** A terminal that runs `claude` owns one conversation: AgentDeck starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
@@ -33,6 +35,7 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 | Next / previous terminal | `Ctrl+Tab` / `Ctrl+Shift+Tab` | same |
 | Edit current terminal | `F2` | `F2` |
 | Change layout | `Ctrl+Shift+L` | `⌘+Shift+L` |
+| New incognito terminal | `Ctrl+Shift+N` | `⌘+Shift+N` |
 | Go to a terminal by name | `Ctrl+Shift+K` | `⌘K` |
 | Bigger / smaller / normal text | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `⌘=` / `⌘-` / `⌘0` |
 | Copy / paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` | `⌘C` / `⌘V` |

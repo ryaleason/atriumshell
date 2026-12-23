@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { TerminalConfig, TerminalGroup } from '../../../shared/types'
+import type { Account, TerminalConfig, TerminalGroup } from '../../../shared/types'
 import { Check, FolderOpen } from 'lucide-react'
 import { COLORS } from '../constants'
 import { ICON_NAMES, IconTile, TERMINAL_ICONS } from '../icons'
@@ -17,11 +17,22 @@ interface Props {
   mode: 'new' | 'edit'
   initial: TerminalConfig
   groups: TerminalGroup[]
+  accounts: Account[]
+  onCreateAccount: (name: string) => Account
   onSave: (config: TerminalConfig, restart: boolean) => void
   onCancel: () => void
 }
 
-export default function EditDialog({ mode, initial, groups, onSave, onCancel }: Props) {
+export default function EditDialog({
+  mode,
+  initial,
+  groups,
+  accounts,
+  onCreateAccount,
+  onSave,
+  onCancel
+}: Props) {
+  const [newAccount, setNewAccount] = useState<string | null>(null)
   const [draft, setDraft] = useState<TerminalConfig>(initial)
   const set = <K extends keyof TerminalConfig>(k: K, v: TerminalConfig[K]): void =>
     setDraft((d) => {
@@ -31,7 +42,10 @@ export default function EditDialog({ mode, initial, groups, onSave, onCancel }: 
       return next
     })
 
-  const launchChanged = draft.cwd !== initial.cwd || draft.command !== initial.command
+  const launchChanged =
+    draft.cwd !== initial.cwd ||
+    draft.command !== initial.command ||
+    (draft.account ?? '') !== (initial.account ?? '')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -149,6 +163,69 @@ export default function EditDialog({ mode, initial, groups, onSave, onCancel }: 
           />
         </div>
 
+        <div className="field">
+          <label htmlFor="f-account">AI account</label>
+          {newAccount === null ? (
+            <select
+              id="f-account"
+              value={draft.account ?? ''}
+              onChange={(e) => {
+                if (e.target.value === '__new') setNewAccount('')
+                else set('account', e.target.value || undefined)
+              }}
+            >
+              <option value="">Main account (your usual sign-in)</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+              <option value="incognito">Incognito: new sign-in, nothing saved</option>
+              <option value="__new">+ New account…</option>
+            </select>
+          ) : (
+            <div className="row">
+              <input
+                autoFocus
+                placeholder="Account name, e.g. Work"
+                value={newAccount}
+                onChange={(e) => setNewAccount(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    if (newAccount.trim()) {
+                      set('account', onCreateAccount(newAccount.trim()).id)
+                      setNewAccount(null)
+                    }
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setNewAccount(null)
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="secondary"
+                disabled={!newAccount.trim()}
+                onClick={() => {
+                  set('account', onCreateAccount(newAccount.trim()).id)
+                  setNewAccount(null)
+                }}
+              >
+                Add
+              </button>
+            </div>
+          )}
+          <p className="hint">
+            {draft.account === 'incognito'
+              ? 'Sign in to claude, codex or opencode again in this terminal. Its sign-ins, output and shell history are forgotten when it closes.'
+              : draft.account
+                ? 'This terminal has its own sign-ins for claude, codex and opencode, kept between restarts. Sign in once inside it.'
+                : 'Pick another account to use a different sign-in for claude, codex and opencode here.'}
+          </p>
+        </div>
+
         {groups.length > 0 && (
           <div className="field">
             <label htmlFor="f-group">Group</label>
@@ -168,7 +245,7 @@ export default function EditDialog({ mode, initial, groups, onSave, onCancel }: 
         )}
 
         {mode === 'edit' && launchChanged && (
-          <p className="hint">Folder and command changes take effect when the terminal restarts.</p>
+          <p className="hint">Folder, command and account changes take effect when the terminal restarts.</p>
         )}
 
         <div className="modal-actions">

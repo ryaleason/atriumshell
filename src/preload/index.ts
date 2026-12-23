@@ -38,6 +38,10 @@ const api = {
   /** Current git branch for each folder (null outside a repository). */
   gitBranches: (cwds: string[]): Promise<Record<string, string | null>> =>
     ipcRenderer.invoke('git:branches', cwds),
+  /** Stop an incognito terminal and delete its sign-ins. */
+  forgetIncognito: (id: string): void => ipcRenderer.send('incognito:forget', id),
+  /** Delete a saved account's sign-ins. */
+  forgetAccount: (id: string): void => ipcRenderer.send('account:forget', id),
   /** Bring the window to the front, e.g. after a notification is clicked. */
   focusWindow: (): void => ipcRenderer.send('app:focus')
 }
