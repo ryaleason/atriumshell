@@ -5,14 +5,22 @@ import path from 'path'
 import { PtyManager, expandHome } from './pty'
 import { gitBranch } from './git'
 import { loadResume, saveResume } from './resume'
+import { decodeSession, encodeSession } from './sessionFile'
 import {
   deleteScrollback,
   loadScrollback,
   loadWorkspace,
   saveScrollback,
-  saveWorkspace
+  saveWorkspace,
+  writeFileDurable
 } from './store'
-import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
+import type {
+  AppInfo,
+  SessionData,
+  SessionOpenResult,
+  SpawnOptions,
+  Workspace
+} from '../shared/types'
 
 // Optional overrides, used for development and for README screenshots:
 //   AGENTDECK_USER_DATA=<dir>      keep the workspace somewhere other than the normal data folder
@@ -144,6 +152,79 @@ ipcMain.handle('git:branches', (_e, cwds: string[]) =>
   Object.fromEntries(cwds.map((cwd) => [cwd, gitBranch(cwd)]))
 )
 
+// ---------- .agentdeck session files ----------
+
+ipcMain.handle(
+  'session:save',
+  async (_e, payload: Pick<SessionData, 'workspace' | 'scrollback'>, password?: string) => {
+    if (!win) return null
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '')
+    const res = await dialog.showSaveDialog(win, {
+      title: 'Save session',
+      defaultPath: path.join(app.getPath('documents'), `agentdeck-${stamp}.agentdeck`),
+      filters: [{ name: 'AgentDeck session', extensions: ['agentdeck'] }]
+    })
+    if (res.canceled || !res.filePath) return null
+    const file = res.filePath.endsWith('.agentdeck') ? res.filePath : res.filePath + '.agentdeck'
+    const data: SessionData = {
+      format: 'agentdeck-session',
+      savedAt: new Date().toISOString(),
+      appVersion: app.getVersion(),
+      workspace: payload.workspace,
+      scrollback: payload.scrollback,
+      running: ptys.foregroundCommands()
+    }
+    writeFileDurable(file, encodeSession(data, password || undefined))
+    return file
+  }
+)
+
+ipcMain.handle(
+  'session:open',
+  async (_e, file?: string, password?: string): Promise<SessionOpenResult | null> => {
+    if (!file) {
+      if (!win) return null
+      const res = await dialog.showOpenDialog(win, {
+        title: 'Open session',
+        properties: ['openFile'],
+        filters: [{ name: 'AgentDeck session', extensions: ['agentdeck'] }]
+      })
+      if (res.canceled || !res.filePaths[0]) return null
+      file = res.filePaths[0]
+    }
+    let buf: Buffer
+    try {
+      buf = fs.readFileSync(file)
+    } catch {
+      return { ok: false, needsPassword: false, error: 'The file could not be read.', path: file }
+    }
+    return { ...decodeSession(buf, password), path: file }
+  }
+)
+
+ipcMain.on('resume:add', (_e, commands: Record<string, string>) => ptys.addPendingResume(commands))
+
+/** A .agentdeck file opened from the file manager, waiting for the window to be ready. */
+let pendingOpenFile: string | null = null
+function openSessionFromOS(file: string): void {
+  if (!file.endsWith('.agentdeck')) return
+  pendingOpenFile = file
+  // The window picks the file up when it is ready; this nudges it if it already is.
+  if (win) {
+    win.webContents.send('session:open-request')
+    if (win.isMinimized()) win.restore()
+    win.focus()
+  }
+}
+
+ipcMain.handle('session:take-pending', () => {
+  const file = pendingOpenFile
+  pendingOpenFile = null
+  return file
+})
+const fileFromArgv = (argv: string[]): string | undefined =>
+  argv.slice(1).find((a) => a.endsWith('.agentdeck') && fs.existsSync(a))
+
 ipcMain.on('app:focus', () => {
   if (!win) return
   if (win.isMinimized()) win.restore()
@@ -171,8 +252,30 @@ function setupMenu(): void {
   }
 }
 
+// One AgentDeck at a time: opening a .agentdeck file while it runs goes to the open window.
+if (!screenshotPath && !app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', (_e, argv) => {
+    const file = fileFromArgv(argv)
+    if (file) openSessionFromOS(file)
+    else if (win) {
+      if (win.isMinimized()) win.restore()
+      win.focus()
+    }
+  })
+}
+
+// macOS sends files opened from Finder this way.
+app.on('open-file', (e, file) => {
+  e.preventDefault()
+  openSessionFromOS(file)
+})
+
 app.whenReady().then(() => {
   ptys.setPendingResume(loadResume())
+  const startFile = fileFromArgv(process.argv)
+  if (startFile) pendingOpenFile = startFile
   setupMenu()
   createWindow()
   app.on('activate', () => {

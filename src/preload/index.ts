@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AppInfo, SpawnOptions, SpawnResult, Workspace } from '../shared/types'
+import type {
+  AppInfo,
+  SessionData,
+  SessionOpenResult,
+  SpawnOptions,
+  SpawnResult,
+  Workspace
+} from '../shared/types'
 
 const api = {
   spawn: (opts: SpawnOptions): Promise<SpawnResult> => ipcRenderer.invoke('pty:spawn', opts),
@@ -38,6 +45,23 @@ const api = {
   /** Current git branch for each folder (null outside a repository). */
   gitBranches: (cwds: string[]): Promise<Record<string, string | null>> =>
     ipcRenderer.invoke('git:branches', cwds),
+  /** Save a .agentdeck file; resolves to its path, or null if cancelled. */
+  saveSession: (
+    payload: Pick<SessionData, 'workspace' | 'scrollback'>,
+    password?: string
+  ): Promise<string | null> => ipcRenderer.invoke('session:save', payload, password),
+  /** Open a .agentdeck file (asks which one when no path is given). */
+  openSession: (file?: string, password?: string): Promise<SessionOpenResult | null> =>
+    ipcRenderer.invoke('session:open', file, password),
+  /** A .agentdeck file was opened from the file manager: take it with takePendingSession. */
+  onOpenSessionRequest: (cb: () => void): (() => void) => {
+    const h = (): void => cb()
+    ipcRenderer.on('session:open-request', h)
+    return () => ipcRenderer.removeListener('session:open-request', h)
+  },
+  takePendingSession: (): Promise<string | null> => ipcRenderer.invoke('session:take-pending'),
+  /** Programs to start again in these (new) terminals. */
+  addResume: (commands: Record<string, string>): void => ipcRenderer.send('resume:add', commands),
   /** Bring the window to the front, e.g. after a notification is clicked. */
   focusWindow: (): void => ipcRenderer.send('app:focus')
 }

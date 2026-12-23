@@ -75,3 +75,20 @@ export interface AppInfo {
   home: string
   version: string
 }
+
+/** Everything in a .agentdeck file. */
+export interface SessionData {
+  format: 'agentdeck-session'
+  savedAt: string
+  appVersion: string
+  workspace: Workspace
+  /** Saved output per terminal id. */
+  scrollback: Record<string, string>
+  /** What was running per terminal id. */
+  running: Record<string, string>
+}
+
+export type SessionOpenResult =
+  | { ok: true; data: SessionData; path: string }
+  | { ok: false; needsPassword: true; wrongPassword: boolean; path: string }
+  | { ok: false; needsPassword: false; error: string; path: string }

@@ -1,4 +1,4 @@
-import { Monitor, Moon, Plus, Sun } from 'lucide-react'
+import { FolderOpen, Monitor, Moon, Plus, Save, Sun } from 'lucide-react'
 import type { ThemePref } from '../../../shared/types'
 import { modKey } from '../constants'
 
@@ -12,11 +12,13 @@ const THEME_LABEL: Record<ThemePref, string> = {
 
 interface Props {
   onNew: () => void
+  onSaveSession: () => void
+  onOpenSession: () => void
   theme: ThemePref
   onTheme: (t: ThemePref) => void
 }
 
-export default function Rail({ onNew, theme, onTheme }: Props) {
+export default function Rail({ onNew, onSaveSession, onOpenSession, theme, onTheme }: Props) {
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
 
   return (
@@ -34,6 +36,13 @@ export default function Rail({ onNew, theme, onTheme }: Props) {
       </button>
 
       <div className="rail-spacer" />
+
+      <button className="rail-btn" title="Save session to a .agentdeck file" onClick={onSaveSession}>
+        <Save size={16} />
+      </button>
+      <button className="rail-btn" title="Open a .agentdeck file" onClick={onOpenSession}>
+        <FolderOpen size={16} />
+      </button>
       <div className="rail-logo" title="AgentDeck">
         A
       </div>

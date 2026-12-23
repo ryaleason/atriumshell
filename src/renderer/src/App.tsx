@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
+  SessionData,
   LayoutMode,
   LayoutSizes,
   TerminalConfig,
@@ -35,6 +36,7 @@ import TerminalView, { UrlButton } from './components/TerminalView'
 import GroupMenu from './components/GroupMenu'
 import Gutters from './components/Gutters'
 import EditDialog from './components/EditDialog'
+import SessionDialog from './components/SessionDialog'
 
 type DialogState = { mode: 'new'; initial: TerminalConfig } | { mode: 'edit'; initial: TerminalConfig }
 
@@ -113,6 +115,17 @@ export default function App() {
   const [branches, setBranches] = useState<Record<string, string | null>>({})
   const [lastLines, setLastLines] = useState<Record<string, string>>({})
   const terminalsBoxRef = useRef<HTMLDivElement>(null)
+  const [sessionDialog, setSessionDialog] = useState<
+    | { mode: 'save' }
+    | { mode: 'password'; path: string; wrongPassword: boolean }
+    | null
+  >(null)
+  const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 4500)
+    return () => clearTimeout(t)
+  }, [toast])
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   )
@@ -174,6 +187,18 @@ export default function App() {
   }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes])
 
   useEffect(() => onUrlsChange(() => setUrls(Object.fromEntries(detectedUrls))), [])
+
+  // A .agentdeck file opened from the file manager (once the workspace is loaded).
+  useEffect(() => {
+    if (!loaded) return
+    const take = (): void => {
+      window.api.takePendingSession().then((file) => {
+        if (file) openSessionRef.current(file)
+      })
+    }
+    take()
+    return window.api.onOpenSessionRequest(take)
+  }, [loaded])
 
   useEffect(() => {
     window.api.appInfo().then((info) => setHome(info.home))
@@ -447,6 +472,71 @@ export default function App() {
     setDialog(null)
   }
 
+  // ---------- .agentdeck session files ----------
+
+  const saveSession = async (password: string | undefined): Promise<void> => {
+    setSessionDialog(null)
+    const scrollback: Record<string, string> = {}
+    for (const [id, dump] of serializers) scrollback[id] = dump()
+    const workspace: Workspace = {
+      version: 1,
+      terminals,
+      activeId,
+      theme,
+      layout,
+      sidebarHidden,
+      groups,
+      activeGroupId,
+      sizes
+    }
+    try {
+      const file = await window.api.saveSession({ workspace, scrollback }, password)
+      if (file) setToast({ text: `Saved to ${file}` })
+    } catch (err) {
+      setToast({ text: `Could not save: ${err instanceof Error ? err.message : err}`, error: true })
+    }
+  }
+
+  /** Add a saved session as a new group, next to what is open now. */
+  const importSession = (data: SessionData, file: string): void => {
+    const name = file.split(/[\\/]/).pop()!.replace(/\.agentdeck$/, '')
+    const groupId = crypto.randomUUID()
+    const usedSessions = new Set(terminals.map((t) => t.claudeSessionId).filter(Boolean))
+    const resume: Record<string, string> = {}
+    const added = data.workspace.terminals.map((t) => {
+      const id = crypto.randomUUID()
+      const saved = data.scrollback[t.id]
+      if (saved) window.api.saveScrollback(id, saved)
+      if (data.running[t.id]) resume[id] = data.running[t.id]
+      // The same conversation must not be driven from two terminals.
+      const claudeSessionId =
+        t.claudeSessionId && !usedSessions.has(t.claudeSessionId) ? t.claudeSessionId : undefined
+      return withClaudeSession({ ...t, id, groupId, claudeSessionId })
+    })
+    window.api.addResume(resume)
+    setGroups((gs) => [...gs, { id: groupId, name }])
+    setTerminals((ts) => [...ts, ...added])
+    setActiveGroupId(groupId)
+    setActiveId(added[0]?.id ?? null)
+    setToast({ text: `Opened ${name}: ${added.length} terminal${added.length === 1 ? '' : 's'}` })
+  }
+
+  const openSession = async (file?: string, password?: string): Promise<void> => {
+    const res = await window.api.openSession(file, password)
+    if (!res) return
+    if (res.ok) {
+      setSessionDialog(null)
+      importSession(res.data, res.path)
+    } else if (res.needsPassword) {
+      setSessionDialog({ mode: 'password', path: res.path, wrongPassword: res.wrongPassword })
+    } else {
+      setSessionDialog(null)
+      setToast({ text: res.error, error: true })
+    }
+  }
+  const openSessionRef = useRef(openSession)
+  openSessionRef.current = openSession
+
   if (!loaded) return <div className="app loading" />
 
   const groupCounts: Record<string, number> = { '': terminals.length }
@@ -472,7 +562,13 @@ export default function App() {
   return (
     <div className="app">
       <div className="backdrop" aria-hidden />
-      <Rail onNew={() => openNew()} theme={theme} onTheme={setTheme} />
+      <Rail
+        onNew={() => openNew()}
+        onSaveSession={() => setSessionDialog({ mode: 'save' })}
+        onOpenSession={() => openSession()}
+        theme={theme}
+        onTheme={setTheme}
+      />
 
       <div className="card">
         <header className="topbar">
@@ -639,6 +735,20 @@ export default function App() {
           </main>
         </div>
       </div>
+
+      {sessionDialog?.mode === 'save' && (
+        <SessionDialog mode="save" onConfirm={saveSession} onCancel={() => setSessionDialog(null)} />
+      )}
+      {sessionDialog?.mode === 'password' && (
+        <SessionDialog
+          mode="password"
+          fileName={sessionDialog.path.split(/[\\/]/).pop()!}
+          wrongPassword={sessionDialog.wrongPassword}
+          onConfirm={(pw) => openSession(sessionDialog.path, pw)}
+          onCancel={() => setSessionDialog(null)}
+        />
+      )}
+      {toast && <div className={'toast' + (toast.error ? ' error' : '')}>{toast.text}</div>}
 
       {dialog && (
         <EditDialog
