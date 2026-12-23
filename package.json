@@ -98,7 +98,8 @@
         }
       ],
       "category": "public.app-category.developer-tools",
-      "identity": "-"
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "win": {
       "target": [
