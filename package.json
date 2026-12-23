@@ -1,5 +1,5 @@
 {
-  "name": "agentdeck",
+  "name": "atriumshell",
   "version": "0.1.0",
   "description": "A terminal workspace for running many AI agents and dev servers side by side. Give every terminal a name, color and icon so you can tell them apart.",
   "main": "./out/main/index.js",
@@ -56,14 +56,15 @@
     "electron-winstaller@5.4.0": true
   },
   "build": {
-    "appId": "dev.agentdeck.app",
-    "productName": "AgentDeck",
+    "appId": "dev.atriumshell.app",
+    "productName": "Atriumshell",
     "directories": {
       "output": "release"
     },
     "files": [
       "out/**/*",
       "package.json",
+      "resources/icon.png",
       "!node_modules/node-pty/{src,deps,scripts,third_party,typings}/**",
       "!node_modules/node-pty/**/*.{test.js,map,md,gyp,gypi,pdb}"
     ],
@@ -77,6 +78,11 @@
       ],
       "category": "Development",
       "files": [
+        "out/**/*",
+        "package.json",
+        "resources/icon.png",
+        "!node_modules/node-pty/{src,deps,scripts,third_party,typings}/**",
+        "!node_modules/node-pty/**/*.{test.js,map,md,gyp,gypi,pdb}",
         "!node_modules/node-pty/prebuilds/**"
       ],
       "maintainer": "Ryaleason <113250653+ryaleason@users.noreply.github.com>"
@@ -96,12 +102,12 @@
       "en-US"
     ]
   },
-  "homepage": "https://github.com/ryaleason/agentdeck",
+  "homepage": "https://github.com/ryaleason/atriumshell",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ryaleason/agentdeck.git"
+    "url": "git+https://github.com/ryaleason/atriumshell.git"
   },
   "bugs": {
-    "url": "https://github.com/ryaleason/agentdeck/issues"
+    "url": "https://github.com/ryaleason/atriumshell/issues"
   }
 }

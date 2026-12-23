@@ -47,7 +47,7 @@ export function forgetIncognito(terminalId: string): void {
   fs.rmSync(path.join(incognitoRoot(), terminalId), { recursive: true, force: true })
 }
 
-/** Delete every incognito folder, for a fresh start (AgentDeck never brings them back). */
+/** Delete every incognito folder, for a fresh start (Atriumshell never brings them back). */
 export function forgetAllIncognito(): void {
   fs.rmSync(incognitoRoot(), { recursive: true, force: true })
 }
@@ -86,7 +86,7 @@ export function shellSetup(
   const env: Record<string, string> = {
     CLAUDE_CONFIG_DIR: path.join(dir, 'claude'),
     CODEX_HOME: path.join(dir, 'codex'),
-    AGENTDECK_ACCOUNT: incognito ? 'incognito' : account!
+    ATRIUMSHELL_ACCOUNT: incognito ? 'incognito' : account!
   }
   const name = path.basename(shell)
   const extra = shellLines(dir, incognito)

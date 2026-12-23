@@ -72,7 +72,7 @@ export function isClaudeCommand(command: string): boolean {
   return /^claude(\s|$)/.test(command.trim())
 }
 
-/** Claude terminals get their own conversation id, so AgentDeck can resume it later. */
+/** Claude terminals get their own conversation id, so Atriumshell can resume it later. */
 export function withClaudeSession(t: TerminalConfig): TerminalConfig {
   if (isClaudeCommand(t.command) && !t.claudeSessionId) {
     return { ...t, claudeSessionId: crypto.randomUUID() }

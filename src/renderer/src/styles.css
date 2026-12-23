@@ -185,15 +185,11 @@ code {
 }
 
 .rail-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--pill-bg);
-  color: var(--pill-fg);
-  font-weight: 800;
-  font-size: 15px;
+  width: 34px;
+  height: 34px;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* ---------- Card ---------- */

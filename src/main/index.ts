@@ -14,13 +14,36 @@ import {
   saveWorkspace
 } from './store'
 import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
+import icon from '../../resources/icon.png?asset'
 
 // Optional overrides, used for development and for README screenshots:
-//   AGENTDECK_USER_DATA=<dir>      keep the workspace somewhere other than the normal data folder
-//   AGENTDECK_SCREENSHOT=<file.png> render hidden, save a screenshot after a few seconds, then quit
-//   AGENTDECK_SCREENSHOT_KEYS=<keys>  comma-separated key presses to send before the screenshot
-if (process.env.AGENTDECK_USER_DATA) app.setPath('userData', process.env.AGENTDECK_USER_DATA)
-const screenshotPath = process.env.AGENTDECK_SCREENSHOT
+//   ATRIUMSHELL_USER_DATA=<dir>      keep the workspace somewhere other than the normal data folder
+//   ATRIUMSHELL_SCREENSHOT=<file.png> render hidden, save a screenshot after a few seconds, then quit
+//   ATRIUMSHELL_SCREENSHOT_KEYS=<keys>  comma-separated key presses to send before the screenshot
+if (process.env.ATRIUMSHELL_USER_DATA) app.setPath('userData', process.env.ATRIUMSHELL_USER_DATA)
+else carryOverFromAgentDeck()
+
+/**
+ * The app used to be called AgentDeck. On the first start under the new name, copy the old
+ * data folder's workspace, saved output, running programs and accounts across. The old
+ * folder is left as it is.
+ */
+function carryOverFromAgentDeck(): void {
+  const dest = app.getPath('userData')
+  const src = path.join(app.getPath('appData'), 'agentdeck')
+  if (fs.existsSync(path.join(dest, 'workspace.json'))) return
+  if (!fs.existsSync(path.join(src, 'workspace.json'))) return
+  try {
+    fs.mkdirSync(dest, { recursive: true })
+    for (const name of ['workspace.json', 'resume.json', 'scrollback', 'accounts']) {
+      const from = path.join(src, name)
+      if (fs.existsSync(from)) fs.cpSync(from, path.join(dest, name), { recursive: true })
+    }
+  } catch (err) {
+    console.error('Could not copy the AgentDeck data folder:', err)
+  }
+}
+const screenshotPath = process.env.ATRIUMSHELL_SCREENSHOT
 
 const ptys = new PtyManager()
 
@@ -46,7 +69,8 @@ function createWindow(): void {
     height: 800,
     minWidth: 720,
     minHeight: 480,
-    title: 'AgentDeck',
+    title: 'Atriumshell',
+    icon,
     backgroundColor: initialBackground(),
     autoHideMenuBar: true,
     show: !screenshotPath,
@@ -84,8 +108,8 @@ function createWindow(): void {
   if (screenshotPath) {
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
-        // AGENTDECK_SCREENSHOT_KEYS="Control+Shift+K,w,a" presses keys first, 300 ms apart.
-        for (const combo of (process.env.AGENTDECK_SCREENSHOT_KEYS ?? '').split(',').filter(Boolean)) {
+        // ATRIUMSHELL_SCREENSHOT_KEYS="Control+Shift+K,w,a" presses keys first, 300 ms apart.
+        for (const combo of (process.env.ATRIUMSHELL_SCREENSHOT_KEYS ?? '').split(',').filter(Boolean)) {
           const parts = combo.split('+')
           const keyCode = parts.pop()!
           const modifiers = parts.map((m) => m.toLowerCase()) as Electron.InputEvent['modifiers']
@@ -97,7 +121,7 @@ function createWindow(): void {
         const image = await win!.webContents.capturePage()
         fs.writeFileSync(screenshotPath, image.toPNG())
         app.quit()
-      }, Number(process.env.AGENTDECK_SCREENSHOT_DELAY ?? 4000))
+      }, Number(process.env.ATRIUMSHELL_SCREENSHOT_DELAY ?? 4000))
     })
   }
 

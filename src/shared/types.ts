@@ -15,7 +15,7 @@ export interface TerminalConfig {
   nameFromFolder?: boolean
   /**
    * For terminals that run Claude Code: the conversation this terminal owns, so it can be
-   * resumed after AgentDeck restarts.
+   * resumed after Atriumshell restarts.
    */
   claudeSessionId?: string
   /** Group (project) this terminal belongs to. Missing means no group. */

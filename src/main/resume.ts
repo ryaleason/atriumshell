@@ -4,7 +4,7 @@ import { app } from 'electron'
 import { writeFileDurable } from './store'
 
 /**
- * What was running in each terminal when AgentDeck closed (an agent, an editor, a dev
+ * What was running in each terminal when Atriumshell closed (an agent, an editor, a dev
  * server...), so it can be started again next time.
  */
 

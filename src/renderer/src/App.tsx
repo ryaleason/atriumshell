@@ -59,8 +59,8 @@ interface GridShape {
 function gridShape(layout: LayoutMode, n: number): GridShape {
   if (layout === 'columns') return { cols: Math.max(n, 1), rows: 1, fixedRows: false }
   if (layout === 'rows') return { cols: 1, rows: Math.max(n, 1), fixedRows: false }
-  // Grid: at most 3 per row.
-  const cols = Math.max(Math.min(n, GRID_MAX_COLUMNS), 1)
+  // Grid: at most 3 per row, and four as two by two rather than three and one.
+  const cols = n === 4 ? 2 : Math.max(Math.min(n, GRID_MAX_COLUMNS), 1)
   const rows = Math.max(Math.ceil(n / cols), 1)
   return { cols, rows, fixedRows: rows > 2 }
 }
@@ -285,7 +285,7 @@ export default function App() {
   visibleRef.current = visible
 
   useEffect(() => {
-    document.title = active ? `${active.name} — AgentDeck` : 'AgentDeck'
+    document.title = active ? `${active.name} — Atriumshell` : 'Atriumshell'
   }, [active?.name])
 
   const select = useCallback((id: string) => {

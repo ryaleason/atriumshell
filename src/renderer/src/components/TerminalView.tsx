@@ -137,8 +137,13 @@ export default function TerminalView(props: Props) {
       // The last non-empty line above or at the cursor, e.g. "✓ built in 1.2s".
       const buf = term.buffer.active
       for (let y = buf.baseY + buf.cursorY; y >= Math.max(0, buf.baseY + buf.cursorY - 30); y--) {
-        const text = buf.getLine(y)?.translateToString(true).trim()
-        if (text) return text.slice(0, 120)
+        if (!buf.getLine(y)?.translateToString(true).trim()) continue
+        // A long line wraps over several rows: start from its first row and join them.
+        let start = y
+        while (start > 0 && buf.getLine(start)?.isWrapped) start--
+        let text = ''
+        for (let r = start; r <= y; r++) text += buf.getLine(r)?.translateToString(r === y) ?? ''
+        return text.trim().slice(0, 120)
       }
       return ''
     })
@@ -183,7 +188,7 @@ export default function TerminalView(props: Props) {
     startedAt.set(id, Date.now())
     clearDetectedUrl(id)
 
-    // On the first start after AgentDeck opens, show what this terminal printed last time.
+    // On the first start after Atriumshell opens, show what this terminal printed last time.
     // Claude terminals are skipped: resuming the conversation shows its history itself.
     const restore =
       generation === 0 && !isClaudeCommand(c.command) && c.account !== 'incognito'
@@ -211,10 +216,10 @@ export default function TerminalView(props: Props) {
         if (!res) return
         if (disposed) return
         if (!res.ok) {
-          term.write(`\r\n\x1b[31m[agentdeck] Could not start the shell: ${res.error}\x1b[0m\r\n`)
+          term.write(`\r\n\x1b[31m[atriumshell] Could not start the shell: ${res.error}\x1b[0m\r\n`)
         } else if (res.cwdFallback) {
           term.write(
-            `\x1b[33m[agentdeck] Folder "${c.cwd}" was not found, opened ${res.cwd} instead.\x1b[0m\r\n`
+            `\x1b[33m[atriumshell] Folder "${c.cwd}" was not found, opened ${res.cwd} instead.\x1b[0m\r\n`
           )
         }
       })

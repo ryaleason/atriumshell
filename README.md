@@ -1,10 +1,29 @@
-# AgentDeck
+<p align="center">
+  <img src="docs/images/logo.png" width="112" alt="Atriumshell logo">
+</p>
 
-**A terminal workspace for people who run many AI agents and dev servers at once.**
+<h1 align="center">Atriumshell</h1>
+
+<p align="center">
+  <b>One window for all your terminals: AI agents, dev servers and shells, each with its own name and color.</b>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-informational" alt="Linux">
+  <img src="https://img.shields.io/badge/status-early-orange" alt="Early version">
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
+    <img src="docs/images/screenshot-light.png" alt="Atriumshell with four terminals in a grid: a dev server, a git log, a terminal on a second AI account and an incognito terminal">
+  </picture>
+</p>
 
 You have two Claude Code sessions open, one for your project and one for system chores, plus an `npm run dev` and a shell. They all look the same, so sooner or later you type a project prompt into the wrong agent.
 
-AgentDeck puts every terminal in one window and gives each one a **name, color and icon**. The active terminal's name is in the title bar and highlighted in the sidebar, its color is on its card and in its cursor, and when you switch, its name shows big in the middle for a moment.
+Atriumshell puts every terminal in one window and gives each one a **name, color and icon**. The active terminal's name is in the title bar and highlighted in the sidebar, its color is on its card and in its cursor, and when you switch, its name shows big in the middle for a moment.
 
 > **Status:** early version, developed and tested on Linux. It should build on macOS and Windows, but those are not tested yet, and bringing programs back after a restart works on Linux only.
 
@@ -12,13 +31,13 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 
 - **Named, colored terminals.** Name every terminal (`Claude · Project`, `Claude · Ops`, `Dev server`) and pick a color and icon. Double-click a name in the sidebar to rename it.
 - **Startup folder and command.** Each terminal opens in its own folder and can run a command on start, such as `claude` or `npm run dev`. It runs inside your normal shell, so the shell stays open when the command ends.
-- **Comes back after a restart.** Your terminals, their order, groups, layout and settings come back the next time you open AgentDeck. Each terminal's recent output (last 2,000 lines) is saved every 2 seconds and shown again above the new prompt, so even a crash or power cut loses only the last moment. (Claude terminals skip this: Claude shows its own conversation again when it resumes.)
+- **Comes back after a restart.** Your terminals, their order, groups, layout and settings come back the next time you open Atriumshell. Each terminal's recent output (last 2,000 lines) is saved every 2 seconds and shown again above the new prompt, so even a crash or power cut loses only the last moment. (Claude terminals skip this: Claude shows its own conversation again when it resumes.)
 - **See where you are about to type.** When you switch terminal, its name and color show big for a moment.
 - **Go to a terminal by name.** Press `Ctrl+Shift+K` (or click the name at the top) and type part of its name, folder or group.
 - **Several AI accounts.** Give a terminal its own account in the edit dialog (AI account, then New account) and sign in once inside it: `claude`, `codex` and `opencode` there use that account, while other terminals keep your main one. Not every tool can be separated: `agy` (Antigravity) keeps one sign-in for the whole computer.
 - **Incognito terminals.** The incognito button on the left (`Ctrl+Shift+N`) opens a throwaway terminal with fresh sign-ins for the same tools. Its output is not saved, shell history is off (zsh and bash), and its sign-ins are deleted when it closes. It does not come back after a restart.
-- **Programs come back.** In a terminal without a startup command, whatever was running when you closed AgentDeck starts again: AI agents (`claude`, `agy`, `opencode`) continue their latest conversation with `--continue`, editors, monitors and dev servers simply run again, and anything else is typed at the prompt for you to confirm with Enter. (Linux for now.)
-- **Claude conversations resume.** A terminal that runs `claude` owns one conversation: AgentDeck starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
+- **Programs come back.** In a terminal without a startup command, whatever was running when you closed Atriumshell starts again: AI agents (`claude`, `agy`, `opencode`) continue their latest conversation with `--continue`, editors, monitors and dev servers simply run again, and anything else is typed at the prompt for you to confirm with Enter. (Linux for now.)
+- **Claude conversations resume.** A terminal that runs `claude` owns one conversation: Atriumshell starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
 - **Folder and branch at a glance.** The sidebar shows each terminal's folder and git branch, and for a running command such as a dev server, its last line of output. A terminal whose process ended is marked *exited*; press Enter in it to start it again.
 - **Keyboard shortcuts** to switch, create and edit terminals, change the layout and the text size (see below).
 - **Layouts.** Show one terminal at a time, or several at once as a grid (up to 3 per row, scrolling down when there are more), side by side or stacked. Each visible terminal gets its own card with its name and color; double-click a card's title to focus it alone. The terminal list can be hidden to give the grid more room.
@@ -28,6 +47,15 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Light and dark mode**, or follow the system theme. Switch with the sun/moon button on the left rail.
 - **Drag to reorder** terminals in the sidebar. Click the empty space below the list to add a terminal.
 - Links in the terminal open in your browser.
+
+## Install
+
+Download the AppImage or the `.deb` from the [Releases page](https://github.com/ryaleason/atriumshell/releases).
+
+- **AppImage** (any Linux): `chmod +x Atriumshell-*.AppImage`, then run it.
+- **.deb** (Ubuntu, Debian, Mint): `sudo apt install ./atriumshell_*_amd64.deb`
+
+macOS and Windows builds are not published yet; you can build them from source (below).
 
 ## Keyboard shortcuts
 
@@ -43,13 +71,13 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 | Bigger / smaller / normal text | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `⌘=` / `⌘-` / `⌘0` |
 | Copy / paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` | `⌘C` / `⌘V` |
 
-## Install from source
+## Build from source
 
 Requirements: Node.js 20.19+ or 22.12+, and a C++ toolchain for [`node-pty`](https://github.com/microsoft/node-pty) (Linux: `gcc`, `make`, `python3`; macOS: Xcode Command Line Tools; Windows: Visual Studio Build Tools).
 
 ```bash
-git clone https://github.com/ryaleason/agentdeck.git
-cd agentdeck
+git clone https://github.com/ryaleason/atriumshell.git
+cd atriumshell
 npm install        # also rebuilds node-pty for Electron
 npm run dev        # start with hot reload
 ```
@@ -66,9 +94,9 @@ npm run dist:win     # NSIS installer
 
 Everything stays on your computer, in the app's data folder:
 
-- Linux: `~/.config/agentdeck/`
-- macOS: `~/Library/Application Support/agentdeck/`
-- Windows: `%APPDATA%\agentdeck\`
+- Linux: `~/.config/atriumshell/`
+- macOS: `~/Library/Application Support/atriumshell/`
+- Windows: `%APPDATA%\atriumshell\`
 
 | File or folder | What it holds |
 | --- | --- |
@@ -77,7 +105,7 @@ Everything stays on your computer, in the app's data folder:
 | `resume.json` | What was running in each terminal, to start it again |
 | `accounts/` | Sign-ins of your extra AI accounts. Treat this folder like a password file. |
 
-Every shell started by AgentDeck gets `AGENTDECK=1` and `AGENTDECK_TERMINAL_ID` in its environment, so your scripts can tell where they are running.
+Every shell started by Atriumshell gets `ATRIUMSHELL=1` and `ATRIUMSHELL_TERMINAL_ID` in its environment, so your scripts can tell where they are running.
 
 ## Project layout
 
@@ -91,7 +119,7 @@ src/
 
 ## Roadmap
 
-- [ ] An `agentdeck.yml` you can commit to a repo
+- [ ] An `atriumshell.yml` you can commit to a repo
 - [ ] Search in terminal output
 - [ ] Custom themes and fonts
 - [ ] Bringing programs back on macOS and Windows

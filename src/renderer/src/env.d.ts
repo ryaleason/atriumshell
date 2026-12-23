@@ -1,8 +1,8 @@
-import type { AgentDeckApi } from '../../preload'
+import type { AtriumshellApi } from '../../preload'
 
 declare global {
   interface Window {
-    api: AgentDeckApi
+    api: AtriumshellApi
   }
 }
 

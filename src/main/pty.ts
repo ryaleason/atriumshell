@@ -27,8 +27,8 @@ function childEnv(id: string): Record<string, string> {
   }
   env.TERM = 'xterm-256color'
   env.COLORTERM = 'truecolor'
-  env.AGENTDECK = '1'
-  env.AGENTDECK_TERMINAL_ID = id
+  env.ATRIUMSHELL = '1'
+  env.ATRIUMSHELL_TERMINAL_ID = id
   return env
 }
 
@@ -146,7 +146,7 @@ export class PtyManager {
       if (command) {
         p.write(command + '\r')
       } else if (this.pendingResume[opts.id] && !this.incognito.has(opts.id)) {
-        // No startup command, but something was running when AgentDeck closed: bring it back.
+        // No startup command, but something was running when Atriumshell closed: bring it back.
         const plan = resumePlan(this.pendingResume[opts.id])
         p.write(plan.run ? plan.text + '\r' : plan.text)
       }
@@ -191,7 +191,8 @@ export class PtyManager {
     for (const [id, p] of this.sessions) {
       let name: string | null = null
       try {
-        name = p.process.replace(/\.exe$/i, '')
+        // Some shells report a full path such as /bin/bash.
+        name = path.basename(p.process).replace(/\.exe$/i, '')
       } catch {
         // Unknown: treat as idle.
       }

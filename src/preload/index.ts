@@ -48,4 +48,4 @@ const api = {
 
 contextBridge.exposeInMainWorld('api', api)
 
-export type AgentDeckApi = typeof api
+export type AtriumshellApi = typeof api

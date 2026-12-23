@@ -1,6 +1,7 @@
 import { HatGlasses, Monitor, Moon, Plus, Sun } from 'lucide-react'
 import type { ThemePref } from '../../../shared/types'
 import { modKey } from '../constants'
+import logo from '../logo.png'
 
 /** The slim floating bar on the far left. */
 const NEXT_THEME: Record<ThemePref, ThemePref> = { light: 'dark', dark: 'system', system: 'light' }
@@ -43,9 +44,7 @@ export default function Rail({ onNew, onNewIncognito, theme, onTheme }: Props) {
       </button>
 
       <div className="rail-spacer" />
-      <div className="rail-logo" title="AgentDeck">
-        A
-      </div>
+      <img className="rail-logo" src={logo} alt="Atriumshell" title="Atriumshell" />
     </nav>
   )
 }
