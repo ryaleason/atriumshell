@@ -31,7 +31,7 @@ import { matchShortcut } from './shortcuts'
 import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Square } from 'lucide-react'
 import { Branch, IconTile, PlainIcon } from './icons'
 import Rail from './components/Rail'
-import Sidebar, { type Status } from './components/Sidebar'
+import Sidebar from './components/Sidebar'
 import TerminalView, { UrlButton } from './components/TerminalView'
 import GroupMenu from './components/GroupMenu'
 import Gutters from './components/Gutters'
@@ -87,14 +87,6 @@ function gridStyle(layout: LayoutMode, n: number, sizes: LayoutSizes | undefined
 }
 
 const GRID_MAX_COLUMNS = 3
-const BUSY_WINDOW_MS = 1500
-const STARTUP_GRACE_MS = 4000
-/** Only work that kept printing at least this long is worth a notification. */
-const NOTIFY_MIN_BUSY_MS = 4000
-
-function wantsNotification(t: TerminalConfig): boolean {
-  return t.notify ?? isClaudeCommand(t.command)
-}
 
 export default function App() {
   const [loaded, setLoaded] = useState(false)
@@ -102,7 +94,6 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [generations, setGenerations] = useState<Record<string, number>>({})
   const [exited, setExited] = useState<Record<string, number | undefined>>({})
-  const [status, setStatus] = useState<Record<string, Status>>({})
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [theme, setTheme] = useState<ThemePref>('system')
   const [layout, setLayout] = useState<LayoutMode>('single')
@@ -137,8 +128,6 @@ export default function App() {
   const activeRef = useRef(activeId)
   activeRef.current = activeId
   activeGroupIdRef.current = activeGroupId
-  const statusRef = useRef(status)
-  statusRef.current = status
 
   // Load the saved workspace, or start with one shell.
   useEffect(() => {
@@ -281,52 +270,6 @@ export default function App() {
     []
   )
 
-  // Desktop notification, at most one per terminal every few seconds.
-  const lastNotifiedAt = useRef(new Map<string, number>())
-  const notify = useCallback((t: TerminalConfig, body: string) => {
-    const now = Date.now()
-    if (now - (lastNotifiedAt.current.get(t.id) ?? 0) < 8000) return
-    lastNotifiedAt.current.set(t.id, now)
-    const n = new Notification(t.name, { body })
-    n.onclick = () => {
-      window.api.focusWindow()
-      selectRef.current(t.id)
-    }
-  }, [])
-  const busySince = useRef(new Map<string, number>())
-
-  /** Notify for a terminal only when you are not already looking at it. */
-  const lookingAt = (id: string): boolean => document.hasFocus() && activeRef.current === id
-
-  // Busy = printed output in the last moment. Attention = stopped while you were elsewhere.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now()
-      const prev = statusRef.current
-      const next: Record<string, Status> = {}
-      let changed = false
-      for (const t of terminalsRef.current) {
-        const inGrace = now - (startedAt.get(t.id) ?? 0) < STARTUP_GRACE_MS
-        const busy = !inGrace && now - (lastOutputAt.get(t.id) ?? 0) < BUSY_WINDOW_MS
-        const away = t.id !== activeRef.current
-        if (busy && prev[t.id] !== 'busy') busySince.current.set(t.id, now)
-        if (!busy && prev[t.id] === 'busy') {
-          const ranFor = now - (busySince.current.get(t.id) ?? now)
-          if (ranFor >= NOTIFY_MIN_BUSY_MS && wantsNotification(t) && !lookingAt(t.id)) {
-            notify(t, 'Finished, or waiting for your input.')
-          }
-        }
-        let s: Status = 'idle'
-        if (busy) s = 'busy'
-        else if (away && (prev[t.id] === 'busy' || prev[t.id] === 'attention')) s = 'attention'
-        next[t.id] = s
-        if (prev[t.id] !== s) changed = true
-      }
-      if (changed || Object.keys(prev).length !== Object.keys(next).length) setStatus(next)
-    }, 500)
-    return () => clearInterval(timer)
-  }, [])
-
   const active = terminals.find((t) => t.id === activeId) ?? null
   const visible = activeGroupId ? terminals.filter((t) => t.groupId === activeGroupId) : terminals
   const visibleRef = useRef(visible)
@@ -341,7 +284,6 @@ export default function App() {
     const t = terminalsRef.current.find((x) => x.id === id)
     setActiveGroupId((g) => (g && t && t.groupId !== g ? null : g))
     setActiveId(id)
-    setStatus((s) => (s[id] === 'attention' ? { ...s, [id]: 'idle' } : s))
   }, [])
   const selectRef = useRef(select)
   selectRef.current = select
@@ -551,13 +493,6 @@ export default function App() {
   const showUrl = (t: TerminalConfig): string | undefined =>
     isClaudeCommand(t.command) ? undefined : urls[t.id]
 
-  const activeStatus = active
-    ? exited[active.id] !== undefined
-      ? `Exited (${exited[active.id]})`
-      : status[active.id] === 'busy'
-        ? 'Working'
-        : 'Ready'
-    : ''
 
   return (
     <div className="app">
@@ -597,9 +532,9 @@ export default function App() {
             <div className="topbar-center" style={{ '--accent': active.color } as React.CSSProperties}>
               <PlainIcon icon={active.icon} color={active.color} size={16} />
               <span className="topbar-name">{active.name}</span>
-              <span className={'pill-status' + (exited[active.id] !== undefined ? ' exited' : '')}>
-                {activeStatus}
-              </span>
+              {exited[active.id] !== undefined && (
+                <span className="pill-status exited">Exited ({exited[active.id]})</span>
+              )}
             </div>
           ) : (
             <div className="topbar-center muted">No terminal open</div>
@@ -638,7 +573,6 @@ export default function App() {
             <Sidebar
               terminals={visible}
               activeId={activeId}
-              status={status}
               exited={exited}
               onSelect={select}
               onRename={(id, name) => {
@@ -677,7 +611,6 @@ export default function App() {
                   generation={generations[t.id] ?? 0}
                   exitCode={exited[t.id]}
                   dark={dark}
-                  status={exited[t.id] !== undefined ? 'exited' : status[t.id] || 'idle'}
                   onRestart={() => restart(t.id)}
                   onFocus={() => {
                     if (activeRef.current !== t.id) select(t.id)
@@ -690,9 +623,6 @@ export default function App() {
                   url={showUrl(t)}
                   place={places[t.id]}
                   branch={branchOf[t.id]}
-                  onBell={() => {
-                    if (wantsNotification(t) && !lookingAt(t.id)) notify(t, 'Wants your attention.')
-                  }}
                 />
               ))}
               {layout !== 'single' && visible.length > 1 && (

@@ -17,8 +17,6 @@ interface Props {
   generation: number
   exitCode: number | undefined
   dark: boolean
-  /** Status dot class: busy, attention, idle or exited. */
-  status: string
   onRestart: () => void
   onFocus: () => void
   /** Show only this terminal (single layout). */
@@ -27,8 +25,6 @@ interface Props {
   hidden: boolean
   /** Local server address this terminal printed, if any. */
   url?: string
-  /** The program rang the terminal bell (Claude Code does when it wants you). */
-  onBell: () => void
   /** Short folder and git branch, shown in the card header. */
   place: string
   branch?: string | null
@@ -86,7 +82,7 @@ function themeFor(color: string, dark: boolean): ITheme {
 }
 
 export default function TerminalView(props: Props) {
-  const { config, active, generation, exitCode, dark, status } = props
+  const { config, active, generation, exitCode, dark } = props
   const onRestart = props.onRestart
   const elRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -97,8 +93,6 @@ export default function TerminalView(props: Props) {
   exitedRef.current = exitCode !== undefined
   const darkRef = useRef(dark)
   darkRef.current = dark
-  const bellRef = useRef(props.onBell)
-  bellRef.current = props.onBell
   const restartRef = useRef(onRestart)
   restartRef.current = onRestart
 
@@ -179,7 +173,6 @@ export default function TerminalView(props: Props) {
     let disposed = false
     startedAt.set(id, Date.now())
     clearDetectedUrl(id)
-    const bellSub = term.onBell(() => bellRef.current())
 
     // On the first start after AgentDeck opens, show what this terminal printed last time.
     // Claude terminals are skipped: resuming the conversation shows its history itself.
@@ -227,7 +220,6 @@ export default function TerminalView(props: Props) {
       offData()
       inputSub.dispose()
       resizeSub.dispose()
-      bellSub.dispose()
       window.api.kill(id)
       term.dispose()
       termRef.current = null
@@ -271,7 +263,6 @@ export default function TerminalView(props: Props) {
           {props.branch && <Branch name={props.branch} />}
         </span>
         {props.url && <UrlButton url={props.url} compact />}
-        <span className={'status-dot ' + status} />
         <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>
           <Maximize2 size={13} />
         </button>

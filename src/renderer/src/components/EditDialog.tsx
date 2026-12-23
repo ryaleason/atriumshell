@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { TerminalConfig, TerminalGroup } from '../../../shared/types'
 import { Check, FolderOpen } from 'lucide-react'
-import { COLORS, isClaudeCommand } from '../constants'
+import { COLORS } from '../constants'
 import { ICON_NAMES, IconTile, TERMINAL_ICONS } from '../icons'
 
 /** Last part of a path: "~/Projects/my-app/" gives "my-app", "~" gives "Home". */
@@ -147,17 +147,6 @@ export default function EditDialog({ mode, initial, groups, onSave, onCancel }: 
             value={draft.command}
             onChange={(e) => set('command', e.target.value)}
           />
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={draft.notify ?? isClaudeCommand(draft.command)}
-              onChange={(e) => set('notify', e.target.checked)}
-            />
-            <span className="check-box">
-              <Check size={12} strokeWidth={3} />
-            </span>
-            Notify me when it finishes while I'm elsewhere
-          </label>
         </div>
 
         {groups.length > 0 && (

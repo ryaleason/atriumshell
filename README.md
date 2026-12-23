@@ -14,12 +14,10 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Programs come back.** In a terminal without a startup command, whatever was running when you closed AgentDeck starts again: AI agents (`claude`, `agy`, `opencode`) continue their latest conversation with `--continue`, editors, monitors and dev servers simply run again, and anything else is typed at the prompt for you to confirm with Enter. (Linux for now.)
 - **Session files.** Save everything (terminals, settings, output, running programs) to one `.agentdeck` file with the save button on the left rail, optionally encrypted with a password. Open it again, on this computer or another, with the open button or by double-clicking the file: it comes back as a new group next to what is already open. The format is documented in [docs/session-format.md](docs/session-format.md).
 - **Claude conversations resume.** A terminal that runs `claude` owns one conversation: AgentDeck starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
-- **Activity status.** A pulsing dot means a terminal is printing output right now (an agent is working). A yellow dot means it finished while you were looking at another terminal.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
 - **Layouts.** Show one terminal at a time, or several at once as a grid (up to 3 per row, scrolling down when there are more), side by side or stacked. Each visible terminal gets its own card with its name and color; double-click a card's title to focus it alone. The terminal list can be hidden to give the grid more room.
 - **Resizable cards.** Drag the gaps between cards to make one terminal bigger. Double-click a gap to make them equal again.
 - **Groups.** Sort terminals into groups (one per project, say) and switch between them from the menu at the top left. Terminals in other groups keep running in the background.
-- **Notifications.** Get a desktop notification when a terminal that worked for a while goes quiet (it finished, or it is waiting for you) while you look at another terminal or another app. On by default for Claude terminals, a checkbox for any terminal.
 - **Open the dev server in one click.** When a terminal prints a local address such as `http://localhost:5173`, a button to open it in your browser appears next to it.
 - **Light and dark mode**, or follow the system theme. Switch with the sun/moon button on the left rail.
 - **Drag to reorder** terminals in the sidebar.
@@ -78,7 +76,6 @@ src/
 ## Roadmap
 
 - [ ] An `agentdeck.yml` you can commit to a repo
-- [ ] Smarter agent status: detect when Claude Code or another agent is waiting for input
 - [ ] Search in terminal output
 - [ ] Custom themes and font settings
 - [ ] Signed release builds for macOS and Windows

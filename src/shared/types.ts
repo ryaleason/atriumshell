@@ -20,8 +20,6 @@ export interface TerminalConfig {
   claudeSessionId?: string
   /** Group (project) this terminal belongs to. Missing means no group. */
   groupId?: string
-  /** Desktop notification when it finishes while you look elsewhere. Missing: on for Claude. */
-  notify?: boolean
 }
 
 export interface TerminalGroup {

@@ -4,12 +4,9 @@ import type { TerminalConfig } from '../../../shared/types'
 import { modKey } from '../constants'
 import { Branch } from '../icons'
 
-export type Status = 'busy' | 'attention' | 'idle'
-
 interface Props {
   terminals: TerminalConfig[]
   activeId: string | null
-  status: Record<string, Status>
   exited: Record<string, number | undefined>
   onSelect: (id: string) => void
   onRename: (id: string, name: string) => void
@@ -25,7 +22,7 @@ interface Props {
 }
 
 export default function Sidebar(props: Props) {
-  const { terminals, activeId, status, exited } = props
+  const { terminals, activeId, exited } = props
   const [renaming, setRenaming] = useState<string | null>(null)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -42,7 +39,6 @@ export default function Sidebar(props: Props) {
 
       <div className="term-list">
         {terminals.map((t, i) => {
-          const st = exited[t.id] !== undefined ? 'exited' : status[t.id] || 'idle'
           const place = props.places[t.id] || ''
           const folder = place.split('/').pop() || place
           // The folder is noise when the terminal is already named after it.
@@ -93,7 +89,11 @@ export default function Sidebar(props: Props) {
                 ) : (
                   <div className="term-head">
                     <span className="term-name">{t.name}</span>
-                    <StatusTag st={st} />
+                    {exited[t.id] !== undefined && (
+                      <span className="status-tag exited" title="The process exited">
+                        exited
+                      </span>
+                    )}
                   </div>
                 )}
                 {(showFolder || branch) && (
@@ -141,18 +141,6 @@ export default function Sidebar(props: Props) {
   )
 }
 
-/** Small text tag for the states worth noticing; nothing when idle. */
-function StatusTag({ st }: { st: string }) {
-  if (st === 'idle') return null
-  const text = st === 'busy' ? 'running' : st === 'attention' ? 'done' : 'exited'
-  return (
-    <span className={'status-tag ' + st} title={statusLabel(st)}>
-      {st === 'busy' && <span className="status-pulse" />}
-      {text}
-    </span>
-  )
-}
-
 /** True while Ctrl (Cmd on macOS) is held, to show the switch shortcuts only then. */
 function useModifierHeld(): boolean {
   const [held, setHeld] = useState(false)
@@ -169,17 +157,4 @@ function useModifierHeld(): boolean {
     }
   }, [])
   return held
-}
-
-function statusLabel(st: string): string {
-  switch (st) {
-    case 'busy':
-      return 'Working: printing output right now'
-    case 'attention':
-      return 'Finished while you were away'
-    case 'exited':
-      return 'Process exited'
-    default:
-      return 'Idle'
-  }
 }
