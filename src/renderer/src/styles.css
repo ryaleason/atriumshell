@@ -647,6 +647,8 @@ button.secondary:hover {
 .terminals.layout-rows {
   display: grid;
   gap: 12px;
+  /* Room for the active card's glow and the scrollbar. */
+  padding: 3px;
 }
 
 .terminals:not(.layout-single) .terminal-pane {
@@ -1004,4 +1006,28 @@ input.linked {
   justify-content: flex-end;
   gap: 8px;
   padding-top: 4px;
+}
+
+/* Slim scrollbars for the grid and lists. */
+.terminals::-webkit-scrollbar,
+.term-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminals::-webkit-scrollbar-track,
+.term-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.terminals::-webkit-scrollbar-thumb,
+.term-list::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.terminals::-webkit-scrollbar-button,
+.term-list::-webkit-scrollbar-button {
+  display: none;
 }

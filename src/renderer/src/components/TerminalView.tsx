@@ -195,6 +195,8 @@ export default function TerminalView(props: Props) {
   useEffect(() => {
     if (!active) return
     requestAnimationFrame(() => {
+      // In a scrolling grid, bring the card into view.
+      elRef.current?.closest('.terminal-pane')?.scrollIntoView({ block: 'nearest' })
       safeFit()
       termRef.current?.focus()
     })

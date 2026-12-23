@@ -27,8 +27,16 @@ function gridStyle(layout: LayoutMode, n: number): React.CSSProperties {
   if (layout === 'columns') cols = n
   else if (layout === 'rows') rows = n
   else {
-    cols = Math.ceil(Math.sqrt(n))
+    // At most 3 per row. Past two rows, rows keep half the height and the grid scrolls.
+    cols = Math.min(n, GRID_MAX_COLUMNS)
     rows = Math.ceil(n / cols)
+    if (rows > 2) {
+      return {
+        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        gridAutoRows: 'calc((100% - 18px) / 2)',
+        overflowY: 'auto'
+      }
+    }
   }
   return {
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -36,6 +44,7 @@ function gridStyle(layout: LayoutMode, n: number): React.CSSProperties {
   }
 }
 
+const GRID_MAX_COLUMNS = 3
 const BUSY_WINDOW_MS = 1500
 const STARTUP_GRACE_MS = 4000
 
