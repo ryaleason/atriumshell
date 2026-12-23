@@ -228,7 +228,7 @@ export default function App() {
 
   // Keep each terminal's output on disk: every few seconds while it changes, and when closing.
   useEffect(() => {
-    const SAVE_EVERY_MS = 5000
+    const SAVE_EVERY_MS = 2000
     const saveChanged = (): void => {
       for (const [id, dump] of serializers) {
         const out = lastOutputAt.get(id) ?? 0

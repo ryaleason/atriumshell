@@ -93,6 +93,19 @@ function createWindow(): void {
   resumeNoted = false
   win.on('close', noteRunningPrograms)
 
+  // Also note it every few seconds, so a crash or power cut loses at most a moment. The
+  // first note waits until restored programs have had time to start again.
+  let resumeTimer: NodeJS.Timeout | undefined
+  const firstNote = setTimeout(() => {
+    resumeTimer = setInterval(() => {
+      if (!resumeNoted) saveResume(ptys.foregroundCommands())
+    }, 5000)
+  }, 15000)
+  win.on('closed', () => {
+    clearTimeout(firstNote)
+    if (resumeTimer) clearInterval(resumeTimer)
+  })
+
   win.on('closed', () => {
     ptys.killAll()
     win = null

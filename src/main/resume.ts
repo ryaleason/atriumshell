@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { app } from 'electron'
+import { writeFileDurable } from './store'
 
 /**
  * What was running in each terminal when AgentDeck closed (an agent, an editor, a dev
@@ -13,7 +14,7 @@ function resumeFile(): string {
 
 export function saveResume(commands: Record<string, string>): void {
   try {
-    fs.writeFileSync(resumeFile(), JSON.stringify(commands, null, 2))
+    writeFileDurable(resumeFile(), JSON.stringify(commands, null, 2))
   } catch {
     // Not worth failing a close over.
   }

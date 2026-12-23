@@ -3,6 +3,23 @@ import fs from 'fs'
 import path from 'path'
 import type { Workspace } from '../shared/types'
 
+/**
+ * Write a file so a power cut never leaves it half written: write a temporary file, flush
+ * it to the disk, then swap it in.
+ */
+export function writeFileDurable(file: string, data: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = file + '.tmp'
+  const fd = fs.openSync(tmp, 'w')
+  try {
+    fs.writeSync(fd, data)
+    fs.fsyncSync(fd)
+  } finally {
+    fs.closeSync(fd)
+  }
+  fs.renameSync(tmp, file)
+}
+
 export function workspaceFile(): string {
   return path.join(app.getPath('userData'), 'workspace.json')
 }
@@ -18,11 +35,7 @@ export function loadWorkspace(): Workspace | null {
 }
 
 export function saveWorkspace(ws: Workspace): void {
-  const file = workspaceFile()
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  const tmp = file + '.tmp'
-  fs.writeFileSync(tmp, JSON.stringify(ws, null, 2))
-  fs.renameSync(tmp, file)
+  writeFileDurable(workspaceFile(), JSON.stringify(ws, null, 2))
 }
 
 /** Saved terminal output, one file per terminal, shown again after a restart. */
@@ -44,10 +57,7 @@ export function loadScrollback(id: string): string | null {
 export function saveScrollback(id: string, data: string): void {
   const file = scrollbackFile(id)
   if (!file) return
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  const tmp = file + '.tmp'
-  fs.writeFileSync(tmp, data)
-  fs.renameSync(tmp, file)
+  writeFileDurable(file, data)
 }
 
 export function deleteScrollback(id: string): void {
