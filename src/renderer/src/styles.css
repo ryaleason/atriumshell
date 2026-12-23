@@ -407,6 +407,12 @@ button.secondary:hover {
   gap: 4px;
 }
 
+.term-list-filler {
+  flex: 1;
+  min-height: 48px;
+  cursor: pointer;
+}
+
 .term-item {
   position: relative;
   display: flex;

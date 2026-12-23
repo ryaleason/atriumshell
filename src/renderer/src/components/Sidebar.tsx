@@ -16,6 +16,7 @@ interface Props {
   onEdit: (id: string) => void
   onClose: (id: string) => void
   onReorder: (from: number, to: number) => void
+  onNew: () => void
 }
 
 export default function Sidebar(props: Props) {
@@ -117,6 +118,8 @@ export default function Sidebar(props: Props) {
             </div>
           )
         })}
+        {/* Clicking the empty space below the list opens the new-terminal dialog. */}
+        <div className="term-list-filler" onClick={props.onNew} />
       </div>
     </aside>
   )

@@ -324,6 +324,7 @@ export default function App() {
               onEdit={openEdit}
               onClose={close}
               onReorder={reorder}
+              onNew={() => openNew()}
             />
           )}
 
