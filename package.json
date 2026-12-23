@@ -89,18 +89,39 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
       ],
-      "category": "public.app-category.developer-tools"
+      "category": "public.app-category.developer-tools",
+      "identity": "-"
     },
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "electronLanguages": [
       "en-US"
-    ]
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Atriumshell-Setup-${version}.${ext}"
+    },
+    "dmg": {
+      "artifactName": "Atriumshell-${version}-${arch}.${ext}"
+    }
   },
   "homepage": "https://github.com/ryaleason/atriumshell",
   "repository": {

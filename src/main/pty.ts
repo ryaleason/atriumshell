@@ -14,8 +14,19 @@ export function expandHome(p: string): string {
 }
 
 function defaultShell(): string {
-  if (process.platform === 'win32') return process.env.COMSPEC || 'powershell.exe'
-  return process.env.SHELL || '/bin/bash'
+  // PowerShell rather than cmd.exe: it is on every Windows 10 and 11, and agents expect it.
+  if (process.platform === 'win32') return 'powershell.exe'
+  return process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash')
+}
+
+/**
+ * Arguments for the shell. On macOS, apps opened from the Finder or Dock get a bare PATH, so
+ * the shell starts as a login shell (like Terminal.app) to read ~/.zprofile, where Homebrew
+ * and most installers put their PATH.
+ */
+function defaultShellArgs(shell: string): string[] {
+  if (process.platform === 'darwin' && /(^|\/)(zsh|bash|fish)$/.test(shell)) return ['-l']
+  return []
 }
 
 /** Environment for child shells: the user's environment minus Electron's own variables. */
@@ -123,7 +134,7 @@ export class PtyManager {
       if (opts.account === INCOGNITO) this.incognito.add(opts.id)
       else this.incognito.delete(opts.id)
       const setup = shellSetup(shell, opts.account, opts.id)
-      const p = pty.spawn(shell, setup?.args ?? [], {
+      const p = pty.spawn(shell, [...defaultShellArgs(shell), ...(setup?.args ?? [])], {
         name: 'xterm-256color',
         cols: Math.max(2, opts.cols),
         rows: Math.max(2, opts.rows),
