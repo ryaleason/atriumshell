@@ -13,6 +13,11 @@ export interface TerminalConfig {
   command: string
   /** Keep the name equal to the folder's name. */
   nameFromFolder?: boolean
+  /**
+   * For terminals that run Claude Code: the conversation this terminal owns, so it can be
+   * resumed after AgentDeck restarts.
+   */
+  claudeSessionId?: string
 }
 
 export type ThemePref = 'light' | 'dark' | 'system'
@@ -38,10 +43,11 @@ export interface SpawnOptions {
   command: string
   cols: number
   rows: number
+  claudeSessionId?: string
 }
 
 export type SpawnResult =
-  | { ok: true; pid: number; cwd: string; cwdFallback: boolean }
+  | { ok: true; pid: number; cwd: string; cwdFallback: boolean; resumedClaude: boolean }
   | { ok: false; error: string }
 
 export interface AppInfo {

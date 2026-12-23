@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 import { Terminal, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
+import { SerializeAddon } from '@xterm/addon-serialize'
 import type { TerminalConfig } from '../../../shared/types'
-import { onTerminalData, startedAt } from '../bus'
+import { onTerminalData, serializers, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
 import { Maximize2 } from 'lucide-react'
 import { IconTile } from '../icons'
-import { isMac } from '../constants'
+import { isClaudeCommand, isMac } from '../constants'
 
 interface Props {
   config: TerminalConfig
@@ -119,6 +120,11 @@ export default function TerminalView(props: Props) {
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.loadAddon(new WebLinksAddon((_e, uri) => window.open(uri)))
+    const serializer = new SerializeAddon()
+    term.loadAddon(serializer)
+    serializers.set(id, () =>
+      serializer.serialize({ scrollback: 2000, excludeAltBuffer: true, excludeModes: true })
+    )
     term.open(el)
     termRef.current = term
     fitRef.current = fit
@@ -152,9 +158,32 @@ export default function TerminalView(props: Props) {
 
     let disposed = false
     startedAt.set(id, Date.now())
-    window.api
-      .spawn({ id, cwd: c.cwd, command: c.command, cols: term.cols, rows: term.rows })
+
+    // On the first start after AgentDeck opens, show what this terminal printed last time.
+    // Claude terminals are skipped: resuming the conversation shows its history itself.
+    const restore =
+      generation === 0 && !isClaudeCommand(c.command)
+        ? window.api.loadScrollback(id)
+        : Promise.resolve(null)
+
+    restore
+      .then((saved) => {
+        if (disposed) return null
+        if (saved && saved.trim()) {
+          term.write(saved)
+          term.write('\r\n\x1b[2m──── restored from your last session ────\x1b[0m\r\n')
+        }
+        return window.api.spawn({
+          id,
+          cwd: c.cwd,
+          command: c.command,
+          cols: term.cols,
+          rows: term.rows,
+          claudeSessionId: c.claudeSessionId
+        })
+      })
       .then((res) => {
+        if (!res) return
         if (disposed) return
         if (!res.ok) {
           term.write(`\r\n\x1b[31m[agentdeck] Could not start the shell: ${res.error}\x1b[0m\r\n`)
@@ -170,6 +199,7 @@ export default function TerminalView(props: Props) {
 
     return () => {
       disposed = true
+      if (serializers.get(id)) serializers.delete(id)
       ro.disconnect()
       offData()
       inputSub.dispose()

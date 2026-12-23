@@ -21,6 +21,13 @@ const api = {
 
   loadWorkspace: (): Promise<Workspace | null> => ipcRenderer.invoke('workspace:load'),
   saveWorkspace: (ws: Workspace): Promise<void> => ipcRenderer.invoke('workspace:save', ws),
+  loadScrollback: (id: string): Promise<string | null> => ipcRenderer.invoke('scrollback:load', id),
+  saveScrollback: (id: string, data: string): void => ipcRenderer.send('scrollback:save', id, data),
+  /** Blocks until written: for use while the window closes. */
+  saveAllScrollbackSync: (items: [string, string][]): void => {
+    ipcRenderer.sendSync('scrollback:saveAll', items)
+  },
+  deleteScrollback: (id: string): void => ipcRenderer.send('scrollback:delete', id),
   pickFolder: (current: string): Promise<string | null> =>
     ipcRenderer.invoke('dialog:pickFolder', current),
   readClipboard: (): Promise<string> => ipcRenderer.invoke('clipboard:read'),

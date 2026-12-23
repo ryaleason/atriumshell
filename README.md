@@ -10,7 +10,8 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 
 - **Named, colored terminals.** Name every terminal (`Claude · Project`, `Claude · Ops`, `Dev server`) and pick a color and icon. Double-click a name in the sidebar to rename it.
 - **Startup folder and command.** Each terminal opens in its own folder and can run a command on start, such as `claude` or `npm run dev`. It runs inside your normal shell, so the shell stays open when the command ends.
-- **Workspace that remembers.** Your terminals, their order and settings are saved and come back the next time you open AgentDeck.
+- **Nothing lost on close.** Your terminals, their order, layout and settings come back the next time you open AgentDeck. Each terminal's recent output (last 2,000 lines) is saved too and shown again above the new prompt.
+- **Claude conversations resume.** A terminal that runs `claude` owns one conversation: AgentDeck starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
 - **Activity status.** A pulsing dot means a terminal is printing output right now (an agent is working). A yellow dot means it finished while you were looking at another terminal.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
 - **Layouts.** Show one terminal at a time, or several at once as a grid (up to 3 per row, scrolling down when there are more), side by side or stacked. Each visible terminal gets its own card with its name and color; double-click a card's title to focus it alone. The terminal list can be hidden to give the grid more room.

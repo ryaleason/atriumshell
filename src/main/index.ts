@@ -3,7 +3,13 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { PtyManager, expandHome } from './pty'
-import { loadWorkspace, saveWorkspace } from './store'
+import {
+  deleteScrollback,
+  loadScrollback,
+  loadWorkspace,
+  saveScrollback,
+  saveWorkspace
+} from './store'
 import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
 
 // Optional overrides, used for development and for README screenshots:
@@ -86,6 +92,15 @@ ipcMain.on('pty:kill', (_e, id: string) => ptys.kill(id))
 
 ipcMain.handle('workspace:load', () => loadWorkspace())
 ipcMain.handle('workspace:save', (_e, ws: Workspace) => saveWorkspace(ws))
+
+ipcMain.handle('scrollback:load', (_e, id: string) => loadScrollback(id))
+ipcMain.on('scrollback:save', (_e, id: string, data: string) => saveScrollback(id, data))
+// Used while the window is closing, so the save finishes before the page goes away.
+ipcMain.on('scrollback:saveAll', (e, items: [string, string][]) => {
+  for (const [id, data] of items) saveScrollback(id, data)
+  e.returnValue = true
+})
+ipcMain.on('scrollback:delete', (_e, id: string) => deleteScrollback(id))
 
 ipcMain.handle('dialog:pickFolder', async (_e, current: string) => {
   if (!win) return null

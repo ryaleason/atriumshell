@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LayoutMode, TerminalConfig, ThemePref, Workspace } from '../../shared/types'
-import { lastOutputAt, onTerminalExit, startedAt } from './bus'
-import { PRESETS, modKey, newTerminal, type Preset } from './constants'
+import { lastOutputAt, lastSavedAt, onTerminalExit, serializers, startedAt } from './bus'
+import { PRESETS, modKey, newTerminal, withClaudeSession, type Preset } from './constants'
 import { matchShortcut } from './shortcuts'
 import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Sparkles, Square } from 'lucide-react'
 import { IconTile } from './icons'
@@ -83,7 +83,7 @@ export default function App() {
       if (ws?.layout) setLayout(ws.layout)
       if (ws?.sidebarHidden) setSidebarHidden(true)
       if (ws && ws.terminals.length > 0) {
-        setTerminals(ws.terminals)
+        setTerminals(ws.terminals.map(withClaudeSession))
         setActiveId(ws.terminals.some((t) => t.id === ws.activeId) ? ws.activeId : ws.terminals[0].id)
       } else if (!ws) {
         const first = newTerminal()
@@ -112,6 +112,31 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   }, [dark])
+
+  // Keep each terminal's output on disk: every few seconds while it changes, and when closing.
+  useEffect(() => {
+    const SAVE_EVERY_MS = 5000
+    const saveChanged = (): void => {
+      for (const [id, dump] of serializers) {
+        const out = lastOutputAt.get(id) ?? 0
+        if (out > (lastSavedAt.get(id) ?? 0)) {
+          lastSavedAt.set(id, Date.now())
+          window.api.saveScrollback(id, dump())
+        }
+      }
+    }
+    const timer = setInterval(saveChanged, SAVE_EVERY_MS)
+    const onUnload = (): void => {
+      const items: [string, string][] = []
+      for (const [id, dump] of serializers) items.push([id, dump()])
+      window.api.saveAllScrollbackSync(items)
+    }
+    window.addEventListener('beforeunload', onUnload)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('beforeunload', onUnload)
+    }
+  }, [])
 
   useEffect(
     () => onTerminalExit((id, code) => setExited((e) => ({ ...e, [id]: code }))),
@@ -190,7 +215,9 @@ export default function App() {
     setTerminals(rest)
     if (activeId === id) setActiveId(rest[Math.min(idx, rest.length - 1)]?.id ?? null)
     lastOutputAt.delete(id)
+    lastSavedAt.delete(id)
     startedAt.delete(id)
+    window.api.deleteScrollback(id)
   }
 
   const reorder = (from: number, to: number): void =>
@@ -238,10 +265,12 @@ export default function App() {
   const saveDialog = (config: TerminalConfig, restartAfter: boolean): void => {
     if (!dialog) return
     if (dialog.mode === 'new') {
-      setTerminals((ts) => [...ts, config])
+      setTerminals((ts) => [...ts, withClaudeSession(config)])
       select(config.id)
     } else {
-      update(config)
+      // A conversation belongs to its folder: moving to another folder starts a new one.
+      const moved = config.cwd !== dialog.initial.cwd
+      update(withClaudeSession(moved ? { ...config, claudeSessionId: undefined } : config))
       if (restartAfter) restart(config.id)
     }
     setDialog(null)

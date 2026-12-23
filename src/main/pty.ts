@@ -30,6 +30,46 @@ function childEnv(id: string): Record<string, string> {
   return env
 }
 
+const CLAUDE_CMD = /^claude(\s|$)/
+const CLAUDE_SESSION_FLAGS = /(^|\s)(-c|--continue|-r|--resume|--session-id|--from-pr|--teleport)(\s|=|$)/
+
+export function isClaudeCommand(command: string): boolean {
+  return CLAUDE_CMD.test(command.trim())
+}
+
+/** Claude Code keeps a project's conversations in ~/.claude/projects/<folder with non-alphanumerics as "-">. */
+function claudeSessionFile(cwd: string, sessionId: string): string {
+  let real = cwd
+  try {
+    real = fs.realpathSync(cwd)
+  } catch {
+    // Keep the path as given.
+  }
+  const dir = real.replace(/[^a-zA-Z0-9]/g, '-')
+  return path.join(os.homedir(), '.claude', 'projects', dir, sessionId + '.jsonl')
+}
+
+/**
+ * Give a Claude Code terminal a fixed conversation: the first start creates it with
+ * --session-id, later starts reopen it with --resume. Commands that already pick a
+ * session themselves are left alone.
+ */
+function withClaudeSession(
+  command: string,
+  cwd: string,
+  sessionId: string | undefined
+): { command: string; resumed: boolean } {
+  if (!sessionId || !isClaudeCommand(command) || CLAUDE_SESSION_FLAGS.test(command)) {
+    return { command, resumed: false }
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return { command, resumed: false }
+  const rest = command.trim().slice('claude'.length)
+  if (fs.existsSync(claudeSessionFile(cwd, sessionId))) {
+    return { command: `claude --resume ${sessionId}${rest}`, resumed: true }
+  }
+  return { command: `claude --session-id ${sessionId}${rest}`, resumed: false }
+}
+
 /** Owns every pseudo-terminal and forwards its output to the window. */
 export class PtyManager {
   private sessions = new Map<string, pty.IPty>()
@@ -69,9 +109,9 @@ export class PtyManager {
         this.sessions.delete(opts.id)
         this.send('pty:exit', opts.id, exitCode)
       })
-      const command = opts.command.trim()
+      const { command, resumed } = withClaudeSession(opts.command.trim(), cwd, opts.claudeSessionId)
       if (command) p.write(command + '\r')
-      return { ok: true, pid: p.pid, cwd, cwdFallback }
+      return { ok: true, pid: p.pid, cwd, cwdFallback, resumedClaude: resumed }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }

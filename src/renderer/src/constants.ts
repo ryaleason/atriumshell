@@ -67,3 +67,15 @@ export function newTerminal(partial: Partial<TerminalConfig> = {}): TerminalConf
 /** Shortcuts use Cmd on macOS and Ctrl elsewhere. */
 export const isMac = navigator.platform.toLowerCase().includes('mac')
 export const modKey = isMac ? '⌘' : 'Ctrl'
+
+export function isClaudeCommand(command: string): boolean {
+  return /^claude(\s|$)/.test(command.trim())
+}
+
+/** Claude terminals get their own conversation id, so AgentDeck can resume it later. */
+export function withClaudeSession(t: TerminalConfig): TerminalConfig {
+  if (isClaudeCommand(t.command) && !t.claudeSessionId) {
+    return { ...t, claudeSessionId: crypto.randomUUID() }
+  }
+  return t
+}

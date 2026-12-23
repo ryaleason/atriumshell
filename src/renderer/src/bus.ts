@@ -31,3 +31,9 @@ export function onTerminalExit(listener: (id: string, code: number) => void): ()
 
 /** When each terminal was (re)started, so start-up output does not count as activity. */
 export const startedAt = new Map<string, number>()
+
+/** Each mounted terminal registers how to dump its current output, for saving. */
+export const serializers = new Map<string, () => string>()
+
+/** Terminal output saved since that terminal last printed something. */
+export const lastSavedAt = new Map<string, number>()
