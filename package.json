@@ -1,7 +1,7 @@
 {
   "name": "agentdeck",
   "version": "0.1.0",
-  "description": "A terminal workspace for people who run many AI agents and dev servers at once. Name, color and organize every terminal so you never prompt the wrong agent again.",
+  "description": "A terminal workspace for running many AI agents and dev servers side by side. Give every terminal a name, color and icon so you can tell them apart.",
   "main": "./out/main/index.js",
   "license": "MIT",
   "author": {
