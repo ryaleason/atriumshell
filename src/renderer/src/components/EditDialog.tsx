@@ -144,7 +144,6 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
           <input
             id="f-cmd"
             value={draft.command}
-            placeholder="Leave empty for a plain shell, e.g. claude or npm run dev"
             onChange={(e) => set('command', e.target.value)}
           />
         </div>
