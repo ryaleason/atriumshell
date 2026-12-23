@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/platform-Linux-informational" alt="Linux">
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-informational" alt="Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/status-early-orange" alt="Early version">
 </p>
 
@@ -25,7 +25,7 @@ You have two Claude Code sessions open, one for your project and one for system 
 
 Atriumshell puts every terminal in one window and gives each one a **name, color and icon**. The active terminal's name is in the title bar and highlighted in the sidebar, its color is on its card and in its cursor, and when you switch, its name shows big in the middle for a moment.
 
-> **Status:** early version, developed and tested on Linux. It should build on macOS and Windows, but those are not tested yet, and bringing programs back after a restart works on Linux only.
+> **Status:** early version. Developed and tested on Linux. Windows and macOS builds are made automatically but have not been tested on real machines yet, and bringing programs back after a restart works on Linux only. Reports are very welcome.
 
 ## Features
 
@@ -50,12 +50,20 @@ Atriumshell puts every terminal in one window and gives each one a **name, color
 
 ## Install
 
-Download the AppImage or the `.deb` from the [Releases page](https://github.com/ryaleason/atriumshell/releases).
+Download the file for your system from the [latest release](https://github.com/ryaleason/atriumshell/releases/latest).
 
-- **AppImage** (any Linux): `chmod +x Atriumshell-*.AppImage`, then run it.
-- **.deb** (Ubuntu, Debian, Mint): `sudo apt install ./atriumshell_*_amd64.deb`
+| System | File | How |
+| --- | --- | --- |
+| Linux (any) | `Atriumshell-<version>.AppImage` | `chmod +x Atriumshell-*.AppImage`, then run it |
+| Ubuntu, Debian, Mint | `atriumshell_<version>_amd64.deb` | `sudo apt install ./atriumshell_*_amd64.deb` |
+| Windows 10 / 11 | `Atriumshell-Setup-<version>.exe` | Run the installer |
+| macOS, Apple Silicon (M1 and later) | `Atriumshell-<version>-arm64.dmg` | Open it and drag Atriumshell to Applications |
+| macOS, Intel | `Atriumshell-<version>-x64.dmg` | Open it and drag Atriumshell to Applications |
 
-macOS and Windows builds are not published yet; you can build them from source (below).
+The Windows and macOS builds are not signed with a paid certificate yet, so the system warns the first time:
+
+- **Windows:** SmartScreen says "Windows protected your PC". Click **More info**, then **Run anyway**.
+- **macOS:** if it says the app "is damaged" or "cannot be opened", run `xattr -cr /Applications/Atriumshell.app` in Terminal once, then open it again (or right-click the app and choose **Open**).
 
 ## Keyboard shortcuts
 
