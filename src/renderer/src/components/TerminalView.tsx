@@ -13,37 +13,62 @@ interface Props {
   /** Bumped to restart the process with a fresh terminal. */
   generation: number
   exitCode: number | undefined
+  dark: boolean
   onRestart: () => void
 }
 
-function themeFor(color: string): ITheme {
-  // A light palette (close to GitHub Light) so text stays readable on white.
+const LIGHT_ANSI: ITheme = {
+  // Close to GitHub Light, so text stays readable on white.
+  black: '#1f2330',
+  red: '#d1242f',
+  green: '#1a7f37',
+  yellow: '#9a6700',
+  blue: '#0969da',
+  magenta: '#8250df',
+  cyan: '#1b7c83',
+  white: '#6e7781',
+  brightBlack: '#57606a',
+  brightRed: '#a40e26',
+  brightGreen: '#2da44e',
+  brightYellow: '#bf8700',
+  brightBlue: '#218bff',
+  brightMagenta: '#a475f9',
+  brightCyan: '#3192aa',
+  brightWhite: '#8c959f'
+}
+
+const DARK_ANSI: ITheme = {
+  black: '#2a2e3d',
+  red: '#f87171',
+  green: '#4ade80',
+  yellow: '#facc15',
+  blue: '#60a5fa',
+  magenta: '#c084fc',
+  cyan: '#22d3ee',
+  white: '#d4d7e1',
+  brightBlack: '#6b7280',
+  brightRed: '#fca5a5',
+  brightGreen: '#86efac',
+  brightYellow: '#fde047',
+  brightBlue: '#93c5fd',
+  brightMagenta: '#d8b4fe',
+  brightCyan: '#67e8f9',
+  brightWhite: '#ffffff'
+}
+
+function themeFor(color: string, dark: boolean): ITheme {
+  const bg = dark ? '#14161f' : '#ffffff'
   return {
-    background: '#ffffff',
-    foreground: '#1f2330',
+    ...(dark ? DARK_ANSI : LIGHT_ANSI),
+    background: bg,
+    foreground: dark ? '#e8eaf2' : '#1f2330',
     cursor: color,
-    cursorAccent: '#ffffff',
-    selectionBackground: color + '33',
-    black: '#1f2330',
-    red: '#d1242f',
-    green: '#1a7f37',
-    yellow: '#9a6700',
-    blue: '#0969da',
-    magenta: '#8250df',
-    cyan: '#1b7c83',
-    white: '#6e7781',
-    brightBlack: '#57606a',
-    brightRed: '#a40e26',
-    brightGreen: '#2da44e',
-    brightYellow: '#bf8700',
-    brightBlue: '#218bff',
-    brightMagenta: '#a475f9',
-    brightCyan: '#3192aa',
-    brightWhite: '#8c959f'
+    cursorAccent: bg,
+    selectionBackground: color + (dark ? '55' : '33')
   }
 }
 
-export default function TerminalView({ config, active, generation, exitCode, onRestart }: Props) {
+export default function TerminalView({ config, active, generation, exitCode, dark, onRestart }: Props) {
   const elRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -51,6 +76,8 @@ export default function TerminalView({ config, active, generation, exitCode, onR
   configRef.current = config
   const exitedRef = useRef(false)
   exitedRef.current = exitCode !== undefined
+  const darkRef = useRef(dark)
+  darkRef.current = dark
   const restartRef = useRef(onRestart)
   restartRef.current = onRestart
 
@@ -78,7 +105,7 @@ export default function TerminalView({ config, active, generation, exitCode, onR
       cursorBlink: true,
       scrollback: 10000,
       allowProposedApi: true,
-      theme: themeFor(c.color)
+      theme: themeFor(c.color, darkRef.current)
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
@@ -146,8 +173,8 @@ export default function TerminalView({ config, active, generation, exitCode, onR
   }, [generation])
 
   useEffect(() => {
-    if (termRef.current) termRef.current.options.theme = themeFor(config.color)
-  }, [config.color])
+    if (termRef.current) termRef.current.options.theme = themeFor(config.color, dark)
+  }, [config.color, dark])
 
   useEffect(() => {
     if (exitCode === undefined) return

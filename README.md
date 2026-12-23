@@ -13,6 +13,7 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Workspace that remembers.** Your terminals, their order and settings are saved and come back the next time you open AgentDeck.
 - **Activity status.** A pulsing dot means a terminal is printing output right now (an agent is working). A yellow dot means it finished while you were looking at another terminal.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
+- **Light and dark mode**, or follow the system theme. Switch with the sun/moon button on the left rail.
 - **Drag to reorder** terminals in the sidebar.
 - Links in the terminal open in your browser.
 
@@ -72,7 +73,7 @@ src/
 - [ ] Smarter agent status: detect when Claude Code or another agent is waiting for input
 - [ ] Desktop notification when a background agent finishes
 - [ ] Search in terminal output
-- [ ] Themes and font settings
+- [ ] Custom themes and font settings
 - [ ] Signed release builds for macOS and Windows
 
 ## Contributing

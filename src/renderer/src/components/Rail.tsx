@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Plus } from 'lucide-react'
+import { Keyboard, Monitor, Moon, Plus, Sun } from 'lucide-react'
+import type { ThemePref } from '../../../shared/types'
 import { isMac, modKey } from '../constants'
 
 const SHORTCUTS: [string, string][] = [
@@ -12,7 +13,21 @@ const SHORTCUTS: [string, string][] = [
 ]
 
 /** The slim floating bar on the far left. */
-export default function Rail({ onNew }: { onNew: () => void }) {
+const NEXT_THEME: Record<ThemePref, ThemePref> = { light: 'dark', dark: 'system', system: 'light' }
+const THEME_LABEL: Record<ThemePref, string> = {
+  light: 'Light mode',
+  dark: 'Dark mode',
+  system: 'Follow system theme'
+}
+
+interface Props {
+  onNew: () => void
+  theme: ThemePref
+  onTheme: (t: ThemePref) => void
+}
+
+export default function Rail({ onNew, theme, onTheme }: Props) {
+  const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
   const [showKeys, setShowKeys] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
 
@@ -51,6 +66,14 @@ export default function Rail({ onNew }: { onNew: () => void }) {
           </div>
         )}
       </div>
+
+      <button
+        className="rail-btn"
+        title={`${THEME_LABEL[theme]} (click to switch)`}
+        onClick={() => onTheme(NEXT_THEME[theme])}
+      >
+        <ThemeIcon size={17} />
+      </button>
 
       <div className="rail-spacer" />
       <div className="rail-logo" title="AgentDeck">

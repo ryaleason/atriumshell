@@ -5,7 +5,7 @@ export interface TerminalConfig {
   name: string
   /** Accent color (hex) used for the sidebar item, header, border and cursor. */
   color: string
-  /** Emoji shown next to the name. */
+  /** Icon name (see renderer/src/icons.tsx) shown next to the name. */
   icon: string
   /** Working directory. `~` is expanded to the home folder. */
   cwd: string
@@ -13,10 +13,14 @@ export interface TerminalConfig {
   command: string
 }
 
+export type ThemePref = 'light' | 'dark' | 'system'
+
 export interface Workspace {
   version: 1
   terminals: TerminalConfig[]
   activeId: string | null
+  /** App color theme. Missing means 'system'. */
+  theme?: ThemePref
 }
 
 export interface SpawnOptions {

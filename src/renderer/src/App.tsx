@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { TerminalConfig, Workspace } from '../../shared/types'
+import type { TerminalConfig, ThemePref, Workspace } from '../../shared/types'
 import { lastOutputAt, onTerminalExit, startedAt } from './bus'
 import { PRESETS, newTerminal, type Preset } from './constants'
 import { matchShortcut } from './shortcuts'
@@ -23,6 +23,11 @@ export default function App() {
   const [exited, setExited] = useState<Record<string, number | undefined>>({})
   const [status, setStatus] = useState<Record<string, Status>>({})
   const [dialog, setDialog] = useState<DialogState | null>(null)
+  const [theme, setTheme] = useState<ThemePref>('system')
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches
+  )
+  const dark = theme === 'dark' || (theme === 'system' && systemDark)
 
   const terminalsRef = useRef(terminals)
   terminalsRef.current = terminals
@@ -39,6 +44,7 @@ export default function App() {
       document.fonts.load('bold 13px "JetBrains Mono"')
     ]).catch(() => undefined)
     Promise.all([window.api.loadWorkspace(), fontsReady]).then(([ws]) => {
+      if (ws?.theme) setTheme(ws.theme)
       if (ws && ws.terminals.length > 0) {
         setTerminals(ws.terminals)
         setActiveId(ws.terminals.some((t) => t.id === ws.activeId) ? ws.activeId : ws.terminals[0].id)
@@ -54,10 +60,21 @@ export default function App() {
   // Save on every change, debounced.
   useEffect(() => {
     if (!loaded) return
-    const ws: Workspace = { version: 1, terminals, activeId }
+    const ws: Workspace = { version: 1, terminals, activeId, theme }
     const t = setTimeout(() => window.api.saveWorkspace(ws), 300)
     return () => clearTimeout(t)
-  }, [loaded, terminals, activeId])
+  }, [loaded, terminals, activeId, theme])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (): void => setSystemDark(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  }, [dark])
 
   useEffect(
     () => onTerminalExit((id, code) => setExited((e) => ({ ...e, [id]: code }))),
@@ -203,7 +220,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="backdrop" aria-hidden />
-      <Rail onNew={() => openNew()} />
+      <Rail onNew={() => openNew()} theme={theme} onTheme={setTheme} />
 
       <div className="card">
         <header className="topbar">
@@ -271,6 +288,7 @@ export default function App() {
                   active={t.id === activeId}
                   generation={generations[t.id] ?? 0}
                   exitCode={exited[t.id]}
+                  dark={dark}
                   onRestart={() => restart(t.id)}
                 />
               ))}

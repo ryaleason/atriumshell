@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
@@ -15,6 +15,13 @@ const screenshotPath = process.env.AGENTDECK_SCREENSHOT
 const ptys = new PtyManager()
 let win: BrowserWindow | null = null
 
+/** Match the window's first paint to the saved theme, so dark mode does not flash white. */
+function initialBackground(): string {
+  const pref = loadWorkspace()?.theme ?? 'system'
+  const dark = pref === 'dark' || (pref === 'system' && nativeTheme.shouldUseDarkColors)
+  return dark ? '#0b0c12' : '#eef0fb'
+}
+
 function createWindow(): void {
   win = new BrowserWindow({
     width: 1280,
@@ -22,7 +29,7 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 480,
     title: 'AgentDeck',
-    backgroundColor: '#eef0fb',
+    backgroundColor: initialBackground(),
     autoHideMenuBar: true,
     show: !screenshotPath,
     webPreferences: {
