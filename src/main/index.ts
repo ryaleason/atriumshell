@@ -1,0 +1,107 @@
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
+import os from 'os'
+import path from 'path'
+import { PtyManager, expandHome } from './pty'
+import { loadWorkspace, saveWorkspace } from './store'
+import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
+
+const ptys = new PtyManager()
+let win: BrowserWindow | null = null
+
+function createWindow(): void {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 720,
+    minHeight: 480,
+    title: 'AgentDeck',
+    backgroundColor: '#0d0f14',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  })
+
+  ptys.attach(win.webContents)
+
+  // Links clicked in a terminal open in the system browser, never inside the app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('render-process-gone', () => ptys.killAll())
+
+  // F12 opens DevTools while developing.
+  if (!app.isPackaged) {
+    win.webContents.on('before-input-event', (_e, input) => {
+      if (input.type === 'keyDown' && input.key === 'F12') win?.webContents.toggleDevTools()
+    })
+  }
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    win.loadURL(process.env.ELECTRON_RENDERER_URL)
+  } else {
+    win.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+
+  win.on('closed', () => {
+    ptys.killAll()
+    win = null
+  })
+}
+
+ipcMain.handle('pty:spawn', (_e, opts: SpawnOptions) => ptys.spawn(opts))
+ipcMain.on('pty:write', (_e, id: string, data: string) => ptys.write(id, data))
+ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) => ptys.resize(id, cols, rows))
+ipcMain.on('pty:kill', (_e, id: string) => ptys.kill(id))
+
+ipcMain.handle('workspace:load', () => loadWorkspace())
+ipcMain.handle('workspace:save', (_e, ws: Workspace) => saveWorkspace(ws))
+
+ipcMain.handle('dialog:pickFolder', async (_e, current: string) => {
+  if (!win) return null
+  const res = await dialog.showOpenDialog(win, {
+    properties: ['openDirectory', 'createDirectory'],
+    defaultPath: current ? expandHome(current) : os.homedir()
+  })
+  return res.canceled ? null : res.filePaths[0]
+})
+
+ipcMain.handle('clipboard:read', () => clipboard.readText())
+ipcMain.on('clipboard:write', (_e, text: string) => clipboard.writeText(text))
+
+ipcMain.handle(
+  'app:info',
+  (): AppInfo => ({ platform: process.platform, home: os.homedir(), version: app.getVersion() })
+)
+
+/**
+ * No default menu on Linux/Windows: its accelerators (Ctrl+W, Ctrl+R, Ctrl+V...) would
+ * steal keys that shells and agents need. macOS keeps a minimal app menu for Cmd+Q.
+ */
+function setupMenu(): void {
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }]))
+  } else {
+    Menu.setApplicationMenu(null)
+  }
+}
+
+app.whenReady().then(() => {
+  setupMenu()
+  createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  ptys.killAll()
+  if (process.platform !== 'darwin') app.quit()
+})
+
+app.on('before-quit', () => ptys.killAll())

@@ -1,0 +1,108 @@
+import * as pty from 'node-pty'
+import os from 'os'
+import fs from 'fs'
+import path from 'path'
+import type { WebContents } from 'electron'
+import type { SpawnOptions, SpawnResult } from '../shared/types'
+
+export function expandHome(p: string): string {
+  if (p === '~') return os.homedir()
+  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2))
+  return p
+}
+
+function defaultShell(): string {
+  if (process.platform === 'win32') return process.env.COMSPEC || 'powershell.exe'
+  return process.env.SHELL || '/bin/bash'
+}
+
+/** Environment for child shells: the user's environment minus Electron's own variables. */
+function childEnv(id: string): Record<string, string> {
+  const env: Record<string, string> = {}
+  for (const [k, v] of Object.entries(process.env)) {
+    if (v === undefined || k.startsWith('ELECTRON_')) continue
+    env[k] = v
+  }
+  env.TERM = 'xterm-256color'
+  env.COLORTERM = 'truecolor'
+  env.AGENTDECK = '1'
+  env.AGENTDECK_TERMINAL_ID = id
+  return env
+}
+
+/** Owns every pseudo-terminal and forwards its output to the window. */
+export class PtyManager {
+  private sessions = new Map<string, pty.IPty>()
+  private wc: WebContents | null = null
+
+  attach(wc: WebContents): void {
+    this.wc = wc
+  }
+
+  private send(channel: string, ...args: unknown[]): void {
+    if (this.wc && !this.wc.isDestroyed()) this.wc.send(channel, ...args)
+  }
+
+  spawn(opts: SpawnOptions): SpawnResult {
+    // A renderer reload re-spawns with the same ids: replace the old session.
+    this.kill(opts.id)
+
+    let cwd = expandHome(opts.cwd.trim() || '~')
+    let cwdFallback = false
+    if (!fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) {
+      cwd = os.homedir()
+      cwdFallback = true
+    }
+
+    try {
+      const p = pty.spawn(defaultShell(), [], {
+        name: 'xterm-256color',
+        cols: Math.max(2, opts.cols),
+        rows: Math.max(2, opts.rows),
+        cwd,
+        env: childEnv(opts.id)
+      })
+      this.sessions.set(opts.id, p)
+      p.onData((data) => this.send('pty:data', opts.id, data))
+      p.onExit(({ exitCode }) => {
+        if (this.sessions.get(opts.id) !== p) return
+        this.sessions.delete(opts.id)
+        this.send('pty:exit', opts.id, exitCode)
+      })
+      const command = opts.command.trim()
+      if (command) p.write(command + '\r')
+      return { ok: true, pid: p.pid, cwd, cwdFallback }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  }
+
+  write(id: string, data: string): void {
+    this.sessions.get(id)?.write(data)
+  }
+
+  resize(id: string, cols: number, rows: number): void {
+    const p = this.sessions.get(id)
+    if (!p || cols < 2 || rows < 2) return
+    try {
+      p.resize(cols, rows)
+    } catch {
+      // The process may have just exited.
+    }
+  }
+
+  kill(id: string): void {
+    const p = this.sessions.get(id)
+    if (!p) return
+    this.sessions.delete(id)
+    try {
+      p.kill()
+    } catch {
+      // Already gone.
+    }
+  }
+
+  killAll(): void {
+    for (const id of [...this.sessions.keys()]) this.kill(id)
+  }
+}

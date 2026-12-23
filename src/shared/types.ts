@@ -1,0 +1,38 @@
+/** One terminal in the deck, as saved in the workspace file. */
+export interface TerminalConfig {
+  id: string
+  /** Name shown in the sidebar and the header, e.g. "Claude · Project". */
+  name: string
+  /** Accent color (hex) used for the sidebar item, header, border and cursor. */
+  color: string
+  /** Emoji shown next to the name. */
+  icon: string
+  /** Working directory. `~` is expanded to the home folder. */
+  cwd: string
+  /** Command typed into the shell after it starts. Empty means a plain shell. */
+  command: string
+}
+
+export interface Workspace {
+  version: 1
+  terminals: TerminalConfig[]
+  activeId: string | null
+}
+
+export interface SpawnOptions {
+  id: string
+  cwd: string
+  command: string
+  cols: number
+  rows: number
+}
+
+export type SpawnResult =
+  | { ok: true; pid: number; cwd: string; cwdFallback: boolean }
+  | { ok: false; error: string }
+
+export interface AppInfo {
+  platform: NodeJS.Platform
+  home: string
+  version: string
+}
