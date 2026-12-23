@@ -53,6 +53,8 @@ export interface Workspace {
   activeGroupId?: string | null
   /** Dragged card sizes, per layout. */
   sizes?: Partial<Record<LayoutMode, LayoutSizes>>
+  /** Terminal text size in pixels. */
+  fontSize?: number
 }
 
 export interface SpawnOptions {

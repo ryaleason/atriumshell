@@ -20,6 +20,7 @@ import {
 import {
   PRESETS,
   isClaudeCommand,
+  isMac,
   modKey,
   shortPath,
   newTerminal,
@@ -35,6 +36,8 @@ import TerminalView, { UrlButton } from './components/TerminalView'
 import GroupMenu from './components/GroupMenu'
 import Gutters from './components/Gutters'
 import EditDialog from './components/EditDialog'
+import Switcher from './components/Switcher'
+import NameFlash from './components/NameFlash'
 
 type DialogState = { mode: 'new'; initial: TerminalConfig } | { mode: 'edit'; initial: TerminalConfig }
 
@@ -85,6 +88,9 @@ function gridStyle(layout: LayoutMode, n: number, sizes: LayoutSizes | undefined
 }
 
 const GRID_MAX_COLUMNS = 3
+const FONT_DEFAULT = 13
+const FONT_MIN = 9
+const FONT_MAX = 24
 
 export default function App() {
   const [loaded, setLoaded] = useState(false)
@@ -104,6 +110,9 @@ export default function App() {
   const [branches, setBranches] = useState<Record<string, string | null>>({})
   const [lastLines, setLastLines] = useState<Record<string, string>>({})
   const terminalsBoxRef = useRef<HTMLDivElement>(null)
+  const [fontSize, setFontSize] = useState(FONT_DEFAULT)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [flash, setFlash] = useState<{ id: string; key: number } | null>(null)
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   )
@@ -129,6 +138,7 @@ export default function App() {
       if (ws?.sidebarHidden) setSidebarHidden(true)
       if (ws?.groups) setGroups(ws.groups)
       if (ws?.sizes) setSizes(ws.sizes)
+      if (ws?.fontSize) setFontSize(Math.min(FONT_MAX, Math.max(FONT_MIN, ws.fontSize)))
       if (ws?.activeGroupId && ws.groups?.some((g) => g.id === ws.activeGroupId)) {
         setActiveGroupId(ws.activeGroupId)
       }
@@ -156,11 +166,29 @@ export default function App() {
       sidebarHidden,
       groups,
       activeGroupId,
-      sizes
+      sizes,
+      fontSize
     }
     const t = setTimeout(() => window.api.saveWorkspace(ws), 300)
     return () => clearTimeout(t)
-  }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes])
+  }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes, fontSize])
+
+  // Show the name big for a moment whenever you switch terminal (not on start).
+  const flashedFor = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!loaded) return
+    if (flashedFor.current === undefined) {
+      flashedFor.current = activeId
+      return
+    }
+    if (activeId && activeId !== flashedFor.current) setFlash({ id: activeId, key: Date.now() })
+    flashedFor.current = activeId
+  }, [loaded, activeId])
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(null), 1200)
+    return () => clearTimeout(t)
+  }, [flash])
 
   useEffect(() => onUrlsChange(() => setUrls(Object.fromEntries(detectedUrls))), [])
 
@@ -346,6 +374,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent): void => {
       const action = matchShortcut(e)
       if (!action || dialog) return
+      if (switcherOpen && action.type !== 'switcher') return
       e.preventDefault()
       e.stopPropagation()
       const ts = visibleRef.current
@@ -369,11 +398,19 @@ export default function App() {
         case 'layout':
           setLayout((l) => LAYOUTS[(LAYOUTS.findIndex((x) => x.mode === l) + 1) % LAYOUTS.length].mode)
           break
+        case 'switcher':
+          setSwitcherOpen((o) => !o)
+          break
+        case 'zoom':
+          setFontSize((f) =>
+            action.step === 0 ? FONT_DEFAULT : Math.min(FONT_MAX, Math.max(FONT_MIN, f + action.step))
+          )
+          break
       }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [dialog, openNew, openEdit, select])
+  }, [dialog, switcherOpen, openNew, openEdit, select])
 
   const saveDialog = (config: TerminalConfig, restartAfter: boolean): void => {
     if (!dialog) return
@@ -435,7 +472,13 @@ export default function App() {
           {active ? (
             <div className="topbar-center" style={{ '--accent': active.color } as React.CSSProperties}>
               <PlainIcon icon={active.icon} color={active.color} size={16} />
-              <span className="topbar-name">{active.name}</span>
+              <button
+                className="topbar-name"
+                title={`Go to another terminal (${isMac ? '⌘K' : 'Ctrl+Shift+K'})`}
+                onClick={() => setSwitcherOpen(true)}
+              >
+                {active.name}
+              </button>
               {exited[active.id] !== undefined && (
                 <span className="pill-status exited">Exited ({exited[active.id]})</span>
               )}
@@ -515,6 +558,7 @@ export default function App() {
                   generation={generations[t.id] ?? 0}
                   exitCode={exited[t.id]}
                   dark={dark}
+                  fontSize={fontSize}
                   onRestart={() => restart(t.id)}
                   onFocus={() => {
                     if (activeRef.current !== t.id) select(t.id)
@@ -566,9 +610,30 @@ export default function App() {
                 </div>
               </div>
             )}
+            {flash && terminals.some((t) => t.id === flash.id) && (
+              <NameFlash terminal={terminals.find((t) => t.id === flash.id)!} flashKey={flash.key} />
+            )}
           </main>
         </div>
       </div>
+
+      {switcherOpen && (
+        <Switcher
+          terminals={terminals}
+          activeId={activeId}
+          places={places}
+          branches={branchOf}
+          groupNames={Object.fromEntries(groups.map((g) => [g.id, g.name]))}
+          onPick={(id) => {
+            setSwitcherOpen(false)
+            select(id)
+          }}
+          onClose={() => {
+            setSwitcherOpen(false)
+            if (activeRef.current) document.querySelector<HTMLElement>('.terminal-pane.active textarea')?.focus()
+          }}
+        />
+      )}
 
       {dialog && (
         <EditDialog

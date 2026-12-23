@@ -11,6 +11,8 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Named, colored terminals.** Name every terminal (`Claude · Project`, `Claude · Ops`, `Dev server`) and pick a color and icon. Double-click a name in the sidebar to rename it.
 - **Startup folder and command.** Each terminal opens in its own folder and can run a command on start, such as `claude` or `npm run dev`. It runs inside your normal shell, so the shell stays open when the command ends.
 - **Nothing lost on close.** Your terminals, their order, layout and settings come back the next time you open AgentDeck. Each terminal's recent output (last 2,000 lines) is saved too and shown again above the new prompt.
+- **Know where you type.** When you switch terminal, its name shows big for a moment, so a prompt never goes to the wrong agent.
+- **Go to a terminal by name.** Press `Ctrl+Shift+K` (or click the name at the top) and type part of its name, folder or group.
 - **Programs come back.** In a terminal without a startup command, whatever was running when you closed AgentDeck starts again: AI agents (`claude`, `agy`, `opencode`) continue their latest conversation with `--continue`, editors, monitors and dev servers simply run again, and anything else is typed at the prompt for you to confirm with Enter. (Linux for now.)
 - **Claude conversations resume.** A terminal that runs `claude` owns one conversation: AgentDeck starts it with `--session-id` and reopens it with `--resume` after a restart, so two Claude terminals in the same folder never swap conversations. Commands that already pass `--resume`, `--continue` or `--session-id` are left as they are.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
@@ -31,6 +33,8 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 | Next / previous terminal | `Ctrl+Tab` / `Ctrl+Shift+Tab` | same |
 | Edit current terminal | `F2` | `F2` |
 | Change layout | `Ctrl+Shift+L` | `⌘+Shift+L` |
+| Go to a terminal by name | `Ctrl+Shift+K` | `⌘K` |
+| Bigger / smaller / normal text | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | `⌘=` / `⌘-` / `⌘0` |
 | Copy / paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` | `⌘C` / `⌘V` |
 
 ## Install from source

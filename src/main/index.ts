@@ -17,6 +17,7 @@ import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
 // Optional overrides, used for development and for README screenshots:
 //   AGENTDECK_USER_DATA=<dir>      keep the workspace somewhere other than the normal data folder
 //   AGENTDECK_SCREENSHOT=<file.png> render hidden, save a screenshot after a few seconds, then quit
+//   AGENTDECK_SCREENSHOT_KEYS=<keys>  comma-separated key presses to send before the screenshot
 if (process.env.AGENTDECK_USER_DATA) app.setPath('userData', process.env.AGENTDECK_USER_DATA)
 const screenshotPath = process.env.AGENTDECK_SCREENSHOT
 
@@ -82,6 +83,16 @@ function createWindow(): void {
   if (screenshotPath) {
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
+        // AGENTDECK_SCREENSHOT_KEYS="Control+Shift+K,w,a" presses keys first, 300 ms apart.
+        for (const combo of (process.env.AGENTDECK_SCREENSHOT_KEYS ?? '').split(',').filter(Boolean)) {
+          const parts = combo.split('+')
+          const keyCode = parts.pop()!
+          const modifiers = parts.map((m) => m.toLowerCase()) as Electron.InputEvent['modifiers']
+          win!.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
+          if (keyCode.length === 1) win!.webContents.sendInputEvent({ type: 'char', keyCode, modifiers })
+          win!.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
+          await new Promise((r) => setTimeout(r, 300))
+        }
         const image = await win!.webContents.capturePage()
         fs.writeFileSync(screenshotPath, image.toPNG())
         app.quit()

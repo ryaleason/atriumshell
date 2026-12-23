@@ -17,6 +17,8 @@ interface Props {
   generation: number
   exitCode: number | undefined
   dark: boolean
+  /** Text size in pixels. */
+  fontSize: number
   onRestart: () => void
   onFocus: () => void
   /** Show only this terminal (single layout). */
@@ -82,7 +84,7 @@ function themeFor(color: string, dark: boolean): ITheme {
 }
 
 export default function TerminalView(props: Props) {
-  const { config, active, generation, exitCode, dark } = props
+  const { config, active, generation, exitCode, dark, fontSize } = props
   const onRestart = props.onRestart
   const elRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -93,6 +95,8 @@ export default function TerminalView(props: Props) {
   exitedRef.current = exitCode !== undefined
   const darkRef = useRef(dark)
   darkRef.current = dark
+  const fontSizeRef = useRef(fontSize)
+  fontSizeRef.current = fontSize
   const restartRef = useRef(onRestart)
   restartRef.current = onRestart
 
@@ -115,7 +119,7 @@ export default function TerminalView(props: Props) {
     const term = new Terminal({
       fontFamily:
         '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrains Mono", "Symbols Nerd Font Mono", Menlo, Consolas, monospace',
-      fontSize: 13,
+      fontSize: fontSizeRef.current,
       lineHeight: 1.2,
       cursorBlink: true,
       scrollback: 10000,
@@ -230,6 +234,13 @@ export default function TerminalView(props: Props) {
   useEffect(() => {
     if (termRef.current) termRef.current.options.theme = themeFor(config.color, dark)
   }, [config.color, dark])
+
+  useEffect(() => {
+    const term = termRef.current
+    if (!term || term.options.fontSize === fontSize) return
+    term.options.fontSize = fontSize
+    safeFit()
+  }, [fontSize])
 
   useEffect(() => {
     if (exitCode === undefined) return

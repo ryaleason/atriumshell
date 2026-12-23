@@ -1356,3 +1356,187 @@ select {
 select:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
+
+/* ---------- Name flash ---------- */
+
+.name-flash {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 28px 16px 22px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 80%;
+  animation: name-flash 1.2s ease forwards;
+}
+
+.name-flash-bar {
+  width: 6px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.name-flash-text {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes name-flash {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+}
+
+/* ---------- Switcher ---------- */
+
+.switcher-backdrop {
+  align-items: flex-start;
+  padding-top: 14vh;
+}
+
+.switcher {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.switcher-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.switcher-input input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 15px 0;
+  font-size: 15px;
+  color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+
+.switcher-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.switcher-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.switcher-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.switcher-item::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 4px;
+  height: 16px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.switcher-item.selected {
+  background: var(--glass-hover);
+}
+
+.switcher-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.switcher-sub {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.switcher-sub .branch {
+  margin: 0;
+  color: var(--muted);
+}
+
+.switcher-group,
+.switcher-here {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+button.topbar-name {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.topbar-name:hover {
+  background: var(--glass-hover);
+}
