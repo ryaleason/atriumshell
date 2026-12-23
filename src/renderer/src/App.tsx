@@ -186,16 +186,13 @@ export default function App() {
 
   const openNew = useCallback((preset?: Preset) => {
     const current = terminalsRef.current.find((t) => t.id === activeRef.current)
-    const p = preset ?? PRESETS[0]
+    // Without a preset (the + button, shortcut or empty sidebar), start blank: a plain shell.
+    const fromPreset = preset
+      ? { name: preset.name, icon: preset.icon, color: preset.color, command: preset.command }
+      : { name: 'Terminal' }
     setDialog({
       mode: 'new',
-      initial: newTerminal({
-        name: p.name,
-        icon: p.icon,
-        color: p.color,
-        command: p.command,
-        cwd: current?.cwd ?? '~'
-      })
+      initial: newTerminal({ ...fromPreset, cwd: current?.cwd ?? '~' })
     })
   }, [])
 

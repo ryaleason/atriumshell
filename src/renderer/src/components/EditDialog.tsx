@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { TerminalConfig } from '../../../shared/types'
 import { Check, FolderOpen } from 'lucide-react'
-import { COLORS, PRESETS } from '../constants'
+import { COLORS } from '../constants'
 import { ICON_NAMES, IconTile, TERMINAL_ICONS } from '../icons'
 
 /** Last part of a path: "~/Projects/my-app/" gives "my-app", "~" gives "Home". */
@@ -68,33 +68,6 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
             <span className="preview-sub">{mode === 'new' ? 'New terminal' : 'Edit terminal'}</span>
           </div>
         </div>
-
-        {mode === 'new' && (
-          <div className="field">
-            <label>Start from</label>
-            <div className="presets">
-              {PRESETS.map((p) => (
-                <button
-                  type="button"
-                  key={p.label}
-                  className={draft.command === p.command ? 'selected' : ''}
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      icon: p.icon,
-                      color: p.color,
-                      name: d.nameFromFolder ? folderName(d.cwd) : p.name,
-                      command: p.command
-                    }))
-                  }
-                >
-                  <IconTile icon={p.icon} color={p.color} size="sm" />
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="field">
           <label htmlFor="f-name">Name</label>
