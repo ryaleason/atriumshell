@@ -60,7 +60,9 @@
     },
     "files": [
       "out/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/node-pty/{src,deps,scripts,third_party,typings}/**",
+      "!node_modules/node-pty/**/*.{test.js,map,md,gyp,gypi,pdb}"
     ],
     "asarUnpack": [
       "node_modules/node-pty/**"
@@ -70,7 +72,10 @@
         "AppImage",
         "deb"
       ],
-      "category": "Development"
+      "category": "Development",
+      "files": [
+        "!node_modules/node-pty/prebuilds/**"
+      ]
     },
     "mac": {
       "target": [
@@ -82,6 +87,9 @@
       "target": [
         "nsis"
       ]
-    }
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
   }
 }
