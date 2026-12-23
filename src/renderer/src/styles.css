@@ -1356,37 +1356,3 @@ select {
 select:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
-
-.modal.narrow {
-  width: 440px;
-}
-
-button.primary:disabled {
-  opacity: 0.4;
-  cursor: default;
-  transform: none;
-  box-shadow: none;
-}
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  z-index: 40;
-  max-width: 70vw;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--pill-bg);
-  color: var(--pill-fg);
-  font-size: 12px;
-  box-shadow: var(--shadow-card);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.toast.error {
-  background: #e5484d;
-  color: #fff;
-}

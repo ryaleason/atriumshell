@@ -82,10 +82,6 @@ export class PtyManager {
     this.pendingResume = commands
   }
 
-  addPendingResume(commands: Record<string, string>): void {
-    Object.assign(this.pendingResume, commands)
-  }
-
   /** What runs in the foreground of every terminal right now, with arguments. */
   foregroundCommands(): Record<string, string> {
     const out: Record<string, string> = {}

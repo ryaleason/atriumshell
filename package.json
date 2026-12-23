@@ -82,15 +82,6 @@
       "target": [
         "nsis"
       ]
-    },
-    "fileAssociations": [
-      {
-        "ext": "agentdeck",
-        "name": "AgentDeck Session",
-        "description": "AgentDeck session",
-        "mimeType": "application/x-agentdeck",
-        "role": "Editor"
-      }
-    ]
+    }
   }
 }

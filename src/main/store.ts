@@ -7,12 +7,12 @@ import type { Workspace } from '../shared/types'
  * Write a file so a power cut never leaves it half written: write a temporary file, flush
  * it to the disk, then swap it in.
  */
-export function writeFileDurable(file: string, data: string | Uint8Array): void {
+export function writeFileDurable(file: string, data: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const tmp = file + '.tmp'
   const fd = fs.openSync(tmp, 'w')
   try {
-    fs.writeSync(fd, typeof data === 'string' ? Buffer.from(data) : data)
+    fs.writeSync(fd, data)
     fs.fsyncSync(fd)
   } finally {
     fs.closeSync(fd)
