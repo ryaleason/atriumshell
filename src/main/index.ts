@@ -4,6 +4,7 @@ import os from 'os'
 import path from 'path'
 import { PtyManager, expandHome } from './pty'
 import { gitBranch } from './git'
+import { loadResume, saveResume } from './resume'
 import {
   deleteScrollback,
   loadScrollback,
@@ -20,6 +21,14 @@ if (process.env.AGENTDECK_USER_DATA) app.setPath('userData', process.env.AGENTDE
 const screenshotPath = process.env.AGENTDECK_SCREENSHOT
 
 const ptys = new PtyManager()
+
+/** Note what runs in each terminal, once per close, before anything stops them. */
+let resumeNoted = false
+function noteRunningPrograms(): void {
+  if (resumeNoted) return
+  resumeNoted = true
+  saveResume(ptys.foregroundCommands())
+}
 let win: BrowserWindow | null = null
 
 /** Match the window's first paint to the saved theme, so dark mode does not flash white. */
@@ -79,6 +88,10 @@ function createWindow(): void {
       }, Number(process.env.AGENTDECK_SCREENSHOT_DELAY ?? 4000))
     })
   }
+
+  // Before the terminals stop, note what was running in each one.
+  resumeNoted = false
+  win.on('close', noteRunningPrograms)
 
   win.on('closed', () => {
     ptys.killAll()
@@ -146,6 +159,7 @@ function setupMenu(): void {
 }
 
 app.whenReady().then(() => {
+  ptys.setPendingResume(loadResume())
   setupMenu()
   createWindow()
   app.on('activate', () => {
@@ -158,4 +172,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-app.on('before-quit', () => ptys.killAll())
+app.on('before-quit', () => {
+  noteRunningPrograms()
+  ptys.killAll()
+})

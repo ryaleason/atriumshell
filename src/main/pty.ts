@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import type { WebContents } from 'electron'
 import type { SpawnOptions, SpawnResult } from '../shared/types'
+import { foregroundCommandLine, resumePlan } from './resume'
 
 export function expandHome(p: string): string {
   if (p === '~') return os.homedir()
@@ -74,6 +75,22 @@ function withClaudeSession(
 export class PtyManager {
   private sessions = new Map<string, pty.IPty>()
   private shellNames = new Map<string, string>()
+  /** Programs to start again in terminals without a startup command, used once each. */
+  private pendingResume: Record<string, string> = {}
+
+  setPendingResume(commands: Record<string, string>): void {
+    this.pendingResume = commands
+  }
+
+  /** What runs in the foreground of every terminal right now, with arguments. */
+  foregroundCommands(): Record<string, string> {
+    const out: Record<string, string> = {}
+    for (const [id, p] of this.sessions) {
+      const cmd = foregroundCommandLine(p.pid)
+      if (cmd) out[id] = cmd
+    }
+    return out
+  }
   private wc: WebContents | null = null
 
   attach(wc: WebContents): void {
@@ -113,7 +130,14 @@ export class PtyManager {
         this.send('pty:exit', opts.id, exitCode)
       })
       const { command, resumed } = withClaudeSession(opts.command.trim(), cwd, opts.claudeSessionId)
-      if (command) p.write(command + '\r')
+      if (command) {
+        p.write(command + '\r')
+      } else if (this.pendingResume[opts.id]) {
+        // No startup command, but something was running when AgentDeck closed: bring it back.
+        const plan = resumePlan(this.pendingResume[opts.id])
+        p.write(plan.run ? plan.text + '\r' : plan.text)
+      }
+      delete this.pendingResume[opts.id]
       return { ok: true, pid: p.pid, cwd, cwdFallback, resumedClaude: resumed }
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
