@@ -4,7 +4,10 @@
   "description": "A terminal workspace for people who run many AI agents and dev servers at once. Name, color and organize every terminal so you never prompt the wrong agent again.",
   "main": "./out/main/index.js",
   "license": "MIT",
-  "author": "Ryaleason",
+  "author": {
+    "name": "Ryaleason",
+    "email": "113250653+ryaleason@users.noreply.github.com"
+  },
   "keywords": [
     "terminal",
     "electron",
@@ -75,7 +78,8 @@
       "category": "Development",
       "files": [
         "!node_modules/node-pty/prebuilds/**"
-      ]
+      ],
+      "maintainer": "Ryaleason <113250653+ryaleason@users.noreply.github.com>"
     },
     "mac": {
       "target": [
@@ -91,5 +95,13 @@
     "electronLanguages": [
       "en-US"
     ]
+  },
+  "homepage": "https://github.com/ryaleason/agentdeck",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryaleason/agentdeck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ryaleason/agentdeck/issues"
   }
 }
