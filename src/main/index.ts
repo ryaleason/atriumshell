@@ -1,9 +1,16 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron'
+import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { PtyManager, expandHome } from './pty'
 import { loadWorkspace, saveWorkspace } from './store'
 import type { AppInfo, SpawnOptions, Workspace } from '../shared/types'
+
+// Optional overrides, used for development and for README screenshots:
+//   AGENTDECK_USER_DATA=<dir>      keep the workspace somewhere other than the normal data folder
+//   AGENTDECK_SCREENSHOT=<file.png> render hidden, save a screenshot after a few seconds, then quit
+if (process.env.AGENTDECK_USER_DATA) app.setPath('userData', process.env.AGENTDECK_USER_DATA)
+const screenshotPath = process.env.AGENTDECK_SCREENSHOT
 
 const ptys = new PtyManager()
 let win: BrowserWindow | null = null
@@ -15,8 +22,9 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 480,
     title: 'AgentDeck',
-    backgroundColor: '#0d0f14',
+    backgroundColor: '#eef0fb',
     autoHideMenuBar: true,
+    show: !screenshotPath,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -46,6 +54,16 @@ function createWindow(): void {
     win.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
     win.loadFile(path.join(__dirname, '../renderer/index.html'))
+  }
+
+  if (screenshotPath) {
+    win.webContents.once('did-finish-load', () => {
+      setTimeout(async () => {
+        const image = await win!.webContents.capturePage()
+        fs.writeFileSync(screenshotPath, image.toPNG())
+        app.quit()
+      }, Number(process.env.AGENTDECK_SCREENSHOT_DELAY ?? 4000))
+    })
   }
 
   win.on('closed', () => {

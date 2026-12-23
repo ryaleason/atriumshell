@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { TerminalConfig } from '../../../shared/types'
-import { COLORS, ICONS, PRESETS } from '../constants'
+import { FolderOpen } from 'lucide-react'
+import { COLORS, PRESETS } from '../constants'
+import { ICON_NAMES, IconTile, TERMINAL_ICONS } from '../icons'
 
 interface Props {
   mode: 'new' | 'edit'
@@ -46,8 +48,11 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
         }}
       >
         <div className="modal-preview">
-          <span className="preview-icon">{draft.icon}</span>
-          <span className="preview-name">{draft.name || 'Untitled'}</span>
+          <IconTile icon={draft.icon} color={draft.color} size="lg" />
+          <div className="preview-text">
+            <span className="preview-name">{draft.name || 'Untitled'}</span>
+            <span className="preview-sub">{mode === 'new' ? 'New terminal' : 'Edit terminal'}</span>
+          </div>
         </div>
 
         {mode === 'new' && (
@@ -69,7 +74,8 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
                     }))
                   }
                 >
-                  {p.icon} {p.label}
+                  <IconTile icon={p.icon} color={p.color} size="sm" />
+                  {p.label}
                 </button>
               ))}
             </div>
@@ -106,16 +112,20 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
         <div className="field">
           <label>Icon</label>
           <div className="icons">
-            {ICONS.map((ic) => (
-              <button
-                type="button"
-                key={ic}
-                className={draft.icon === ic ? 'selected' : ''}
-                onClick={() => set('icon', ic)}
-              >
-                {ic}
-              </button>
-            ))}
+            {ICON_NAMES.map((name) => {
+              const Icon = TERMINAL_ICONS[name]
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  title={name}
+                  className={draft.icon === name ? 'selected' : ''}
+                  onClick={() => set('icon', name)}
+                >
+                  <Icon size={17} />
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -124,7 +134,7 @@ export default function EditDialog({ mode, initial, onSave, onCancel }: Props) {
           <div className="row">
             <input id="f-cwd" value={draft.cwd} onChange={(e) => set('cwd', e.target.value)} />
             <button type="button" className="secondary" onClick={browse}>
-              Browse…
+              <FolderOpen size={15} /> Browse
             </button>
           </div>
         </div>

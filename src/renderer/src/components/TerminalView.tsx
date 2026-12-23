@@ -17,28 +17,29 @@ interface Props {
 }
 
 function themeFor(color: string): ITheme {
+  // A light palette (close to GitHub Light) so text stays readable on white.
   return {
-    background: '#0d0f14',
-    foreground: '#e5e7eb',
+    background: '#ffffff',
+    foreground: '#1f2330',
     cursor: color,
-    cursorAccent: '#0d0f14',
-    selectionBackground: color + '55',
-    black: '#1f2430',
-    red: '#f87171',
-    green: '#4ade80',
-    yellow: '#facc15',
-    blue: '#60a5fa',
-    magenta: '#c084fc',
-    cyan: '#22d3ee',
-    white: '#e5e7eb',
-    brightBlack: '#6b7280',
-    brightRed: '#fca5a5',
-    brightGreen: '#86efac',
-    brightYellow: '#fde047',
-    brightBlue: '#93c5fd',
-    brightMagenta: '#d8b4fe',
-    brightCyan: '#67e8f9',
-    brightWhite: '#ffffff'
+    cursorAccent: '#ffffff',
+    selectionBackground: color + '33',
+    black: '#1f2330',
+    red: '#d1242f',
+    green: '#1a7f37',
+    yellow: '#9a6700',
+    blue: '#0969da',
+    magenta: '#8250df',
+    cyan: '#1b7c83',
+    white: '#6e7781',
+    brightBlack: '#57606a',
+    brightRed: '#a40e26',
+    brightGreen: '#2da44e',
+    brightYellow: '#bf8700',
+    brightBlue: '#218bff',
+    brightMagenta: '#a475f9',
+    brightCyan: '#3192aa',
+    brightWhite: '#8c959f'
   }
 }
 
@@ -70,9 +71,10 @@ export default function TerminalView({ config, active, generation, exitCode, onR
     const id = c.id
 
     const term = new Terminal({
-      fontFamily: '"JetBrains Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace',
+      fontFamily:
+        '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrains Mono", "Symbols Nerd Font Mono", Menlo, Consolas, monospace',
       fontSize: 13,
-      lineHeight: 1.15,
+      lineHeight: 1.2,
       cursorBlink: true,
       scrollback: 10000,
       allowProposedApi: true,

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Pencil, X } from 'lucide-react'
 import type { TerminalConfig } from '../../../shared/types'
 import { modKey } from '../constants'
+import { IconTile } from '../icons'
 
 export type Status = 'busy' | 'attention' | 'idle'
 
@@ -13,7 +15,6 @@ interface Props {
   onRename: (id: string, name: string) => void
   onEdit: (id: string) => void
   onClose: (id: string) => void
-  onNew: () => void
   onReorder: (from: number, to: number) => void
 }
 
@@ -31,8 +32,8 @@ export default function Sidebar(props: Props) {
 
   return (
     <aside className="sidebar">
-      <div className="brand">
-        <span className="brand-mark">▚</span> AgentDeck
+      <div className="sidebar-title">
+        Terminals <span className="count">{terminals.length}</span>
       </div>
 
       <div className="term-list">
@@ -67,7 +68,7 @@ export default function Sidebar(props: Props) {
               }}
               title={`${t.name}\n${t.cwd}${t.command ? '\n$ ' + t.command : ''}\n\nDouble-click to rename`}
             >
-              <span className="term-icon">{t.icon}</span>
+              <IconTile icon={t.icon} color={t.color} />
               <div className="term-text">
                 {renaming === t.id ? (
                   <input
@@ -88,10 +89,10 @@ export default function Sidebar(props: Props) {
               </div>
               <span className={'status-dot ' + st} title={statusLabel(st)} />
               {i < 9 && (
-                <span className="term-key">
+                <kbd className="term-key">
                   {modKey}
                   {i + 1}
-                </span>
+                </kbd>
               )}
               <div className="term-actions">
                 <button
@@ -101,7 +102,7 @@ export default function Sidebar(props: Props) {
                     props.onEdit(t.id)
                   }}
                 >
-                  ✎
+                  <Pencil size={13} />
                 </button>
                 <button
                   title="Close"
@@ -110,18 +111,13 @@ export default function Sidebar(props: Props) {
                     props.onClose(t.id)
                   }}
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               </div>
             </div>
           )
         })}
       </div>
-
-      <button className="new-btn" onClick={props.onNew}>
-        <span>＋ New terminal</span>
-        <kbd>{modKey}+Shift+T</kbd>
-      </button>
     </aside>
   )
 }

@@ -1,24 +1,21 @@
 import type { TerminalConfig } from '../../shared/types'
 
 export const COLORS = [
-  '#a78bfa', // violet
-  '#fb923c', // orange
-  '#4ade80', // green
-  '#60a5fa', // blue
-  '#f472b6', // pink
-  '#facc15', // yellow
-  '#f87171', // red
-  '#2dd4bf', // teal
-  '#94a3b8' // slate
-]
-
-export const ICONS = [
-  '🤖', '🧠', '🔧', '🛠️', '🚀', '📦', '🧪', '🐞',
-  '🌐', '🗄️', '📝', '⚡', '🐳', '🔥', '💬', '🖥️'
+  '#7c6cf0', // violet
+  '#f08a4b', // orange
+  '#22a06b', // green
+  '#3b82f6', // blue
+  '#e0559a', // pink
+  '#d4a017', // amber
+  '#e5484d', // red
+  '#12a594', // teal
+  '#64748b' // slate
 ]
 
 export interface Preset {
   label: string
+  caption: string
+  description: string
   icon: string
   color: string
   name: string
@@ -26,9 +23,33 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { label: 'Claude Code', icon: '🤖', color: '#a78bfa', name: 'Claude', command: 'claude' },
-  { label: 'Dev server', icon: '🚀', color: '#4ade80', name: 'Dev server', command: 'npm run dev' },
-  { label: 'Shell', icon: '🖥️', color: '#60a5fa', name: 'Shell', command: '' }
+  {
+    label: 'Claude Code',
+    caption: 'AI agent',
+    description: 'Start a Claude session in a project folder, with its own name and color.',
+    icon: 'bot',
+    color: '#7c6cf0',
+    name: 'Claude',
+    command: 'claude'
+  },
+  {
+    label: 'Dev server',
+    caption: 'Long running',
+    description: 'Keep npm run dev alive and see at a glance when it prints something.',
+    icon: 'rocket',
+    color: '#22a06b',
+    name: 'Dev server',
+    command: 'npm run dev'
+  },
+  {
+    label: 'Shell',
+    caption: 'Plain terminal',
+    description: 'A plain shell in any folder for git, scripts and everything else.',
+    icon: 'terminal',
+    color: '#3b82f6',
+    name: 'Shell',
+    command: ''
+  }
 ]
 
 export function newTerminal(partial: Partial<TerminalConfig> = {}): TerminalConfig {
@@ -36,7 +57,7 @@ export function newTerminal(partial: Partial<TerminalConfig> = {}): TerminalConf
     id: crypto.randomUUID(),
     name: 'Shell',
     color: COLORS[3],
-    icon: '🖥️',
+    icon: 'terminal',
     cwd: '~',
     command: '',
     ...partial

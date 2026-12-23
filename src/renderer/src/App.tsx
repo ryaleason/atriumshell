@@ -3,6 +3,9 @@ import type { TerminalConfig, Workspace } from '../../shared/types'
 import { lastOutputAt, onTerminalExit, startedAt } from './bus'
 import { PRESETS, newTerminal, type Preset } from './constants'
 import { matchShortcut } from './shortcuts'
+import { RotateCw, Settings2, Sparkles } from 'lucide-react'
+import { IconTile } from './icons'
+import Rail from './components/Rail'
 import Sidebar, { type Status } from './components/Sidebar'
 import TerminalView from './components/TerminalView'
 import EditDialog from './components/EditDialog'
@@ -30,7 +33,12 @@ export default function App() {
 
   // Load the saved workspace, or start with one shell.
   useEffect(() => {
-    window.api.loadWorkspace().then((ws) => {
+    // xterm measures the font when a terminal opens, so wait for the bundled one.
+    const fontsReady = Promise.all([
+      document.fonts.load('13px "JetBrains Mono"'),
+      document.fonts.load('bold 13px "JetBrains Mono"')
+    ]).catch(() => undefined)
+    Promise.all([window.api.loadWorkspace(), fontsReady]).then(([ws]) => {
       if (ws && ws.terminals.length > 0) {
         setTerminals(ws.terminals)
         setActiveId(ws.terminals.some((t) => t.id === ws.activeId) ? ws.activeId : ws.terminals[0].id)
@@ -81,8 +89,8 @@ export default function App() {
   const active = terminals.find((t) => t.id === activeId) ?? null
 
   useEffect(() => {
-    document.title = active ? `${active.icon} ${active.name} — AgentDeck` : 'AgentDeck'
-  }, [active?.icon, active?.name])
+    document.title = active ? `${active.name} — AgentDeck` : 'AgentDeck'
+  }, [active?.name])
 
   const select = useCallback((id: string) => {
     setActiveId(id)
@@ -184,77 +192,113 @@ export default function App() {
 
   if (!loaded) return <div className="app loading" />
 
+  const activeStatus = active
+    ? exited[active.id] !== undefined
+      ? `Exited (${exited[active.id]})`
+      : status[active.id] === 'busy'
+        ? 'Working'
+        : 'Ready'
+    : ''
+
   return (
     <div className="app">
-      <Sidebar
-        terminals={terminals}
-        activeId={activeId}
-        status={status}
-        exited={exited}
-        onSelect={select}
-        onRename={(id, name) => {
-          const t = terminals.find((x) => x.id === id)
-          if (t) update({ ...t, name })
-        }}
-        onEdit={openEdit}
-        onClose={close}
-        onNew={() => openNew()}
-        onReorder={reorder}
-      />
+      <div className="backdrop" aria-hidden />
+      <Rail onNew={() => openNew()} />
 
-      <main className="main">
-        {active ? (
-          <header className="header" style={{ '--accent': active.color } as React.CSSProperties}>
-            <span className="header-icon">{active.icon}</span>
-            <div className="header-text">
-              <span className="header-name">{active.name}</span>
-              <span className="header-sub">
-                {active.cwd}
-                {active.command && <code>$ {active.command}</code>}
-                {exited[active.id] !== undefined && (
-                  <span className="exited-badge">exited ({exited[active.id]})</span>
-                )}
+      <div className="card">
+        <header className="topbar">
+          <div className="chip">
+            <Sparkles size={14} />
+            AgentDeck
+          </div>
+
+          {active ? (
+            <div className="topbar-center" style={{ '--accent': active.color } as React.CSSProperties}>
+              <IconTile icon={active.icon} color={active.color} size="sm" />
+              <span className="topbar-name">{active.name}</span>
+              <span className={'pill-status' + (exited[active.id] !== undefined ? ' exited' : '')}>
+                {activeStatus}
               </span>
             </div>
-            <div className="header-actions">
-              <button className="secondary" onClick={() => restart(active.id)} title="Restart this terminal">
-                ↻ Restart
-              </button>
-              <button className="secondary" onClick={() => openEdit(active.id)} title="Edit (F2)">
-                ✎ Edit
-              </button>
-            </div>
-          </header>
-        ) : null}
-
-        <div className="terminals">
-          {terminals.map((t) => (
-            <TerminalView
-              key={t.id}
-              config={t}
-              active={t.id === activeId}
-              generation={generations[t.id] ?? 0}
-              exitCode={exited[t.id]}
-              onRestart={() => restart(t.id)}
-            />
-          ))}
-
-          {terminals.length === 0 && (
-            <div className="empty">
-              <h1>No terminals yet</h1>
-              <p>Give every terminal a name and a color so you always know which agent you are talking to.</p>
-              <div className="presets big">
-                {PRESETS.map((p) => (
-                  <button key={p.label} onClick={() => openNew(p)} style={{ '--accent': p.color } as React.CSSProperties}>
-                    <span>{p.icon}</span>
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          ) : (
+            <div className="topbar-center muted">No terminal open</div>
           )}
+
+          <div className="topbar-actions">
+            {active && (
+              <>
+                <button className="ghost" onClick={() => openEdit(active.id)} title="Edit (F2)">
+                  <Settings2 size={15} /> Edit
+                </button>
+                <button className="dark" onClick={() => restart(active.id)} title="Restart this terminal">
+                  <RotateCw size={14} /> Restart
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        <div className="card-body">
+          {terminals.length > 0 && (
+            <Sidebar
+              terminals={terminals}
+              activeId={activeId}
+              status={status}
+              exited={exited}
+              onSelect={select}
+              onRename={(id, name) => {
+                const t = terminals.find((x) => x.id === id)
+                if (t) update({ ...t, name })
+              }}
+              onEdit={openEdit}
+              onClose={close}
+              onReorder={reorder}
+            />
+          )}
+
+          <main className="stage">
+            {active && (
+              <div className="stage-meta" style={{ '--accent': active.color } as React.CSSProperties}>
+                <span className="meta-path">{active.cwd}</span>
+                {active.command && <code>$ {active.command}</code>}
+              </div>
+            )}
+            <div className="terminals">
+              {terminals.map((t) => (
+                <TerminalView
+                  key={t.id}
+                  config={t}
+                  active={t.id === activeId}
+                  generation={generations[t.id] ?? 0}
+                  exitCode={exited[t.id]}
+                  onRestart={() => restart(t.id)}
+                />
+              ))}
+            </div>
+
+            {terminals.length === 0 && (
+              <div className="empty">
+                <h1>
+                  <span className="muted">Hi there,</span> ready to run
+                  <br />
+                  your agents?
+                </h1>
+                <div className="preset-cards">
+                  {PRESETS.map((p) => (
+                    <button key={p.label} className="preset-card" onClick={() => openNew(p)}>
+                      <IconTile icon={p.icon} color={p.color} size="lg" />
+                      <span className="preset-desc">{p.description}</span>
+                      <span className="preset-caption">
+                        {p.label} · {p.caption}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
         </div>
-      </main>
+      </div>
 
       {dialog && (
         <EditDialog
