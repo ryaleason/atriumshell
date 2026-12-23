@@ -5,6 +5,8 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import type { TerminalConfig } from '../../../shared/types'
 import { onTerminalData, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
+import { Maximize2 } from 'lucide-react'
+import { IconTile } from '../icons'
 import { isMac } from '../constants'
 
 interface Props {
@@ -14,7 +16,12 @@ interface Props {
   generation: number
   exitCode: number | undefined
   dark: boolean
+  /** Status dot class: busy, attention, idle or exited. */
+  status: string
   onRestart: () => void
+  onFocus: () => void
+  /** Show only this terminal (single layout). */
+  onMaximize: () => void
 }
 
 const LIGHT_ANSI: ITheme = {
@@ -68,7 +75,9 @@ function themeFor(color: string, dark: boolean): ITheme {
   }
 }
 
-export default function TerminalView({ config, active, generation, exitCode, dark, onRestart }: Props) {
+export default function TerminalView(props: Props) {
+  const { config, active, generation, exitCode, dark, status } = props
+  const onRestart = props.onRestart
   const elRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -195,8 +204,21 @@ export default function TerminalView({ config, active, generation, exitCode, dar
     <div
       className={'terminal-pane' + (active ? ' active' : '')}
       style={{ '--accent': config.color } as React.CSSProperties}
+      onMouseDownCapture={props.onFocus}
     >
-      <div className="terminal-host" ref={elRef} />
+      {/* Shown only when several terminals are visible at once. */}
+      <div className="pane-header" onDoubleClick={props.onMaximize}>
+        <IconTile icon={config.icon} color={config.color} size="sm" />
+        <span className="pane-name">{config.name}</span>
+        <span className="pane-sub">{config.command || config.cwd}</span>
+        <span className={'status-dot ' + status} />
+        <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>
+          <Maximize2 size={13} />
+        </button>
+      </div>
+      <div className="terminal-host-wrap">
+        <div className="terminal-host" ref={elRef} />
+      </div>
     </div>
   )
 }

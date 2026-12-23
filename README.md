@@ -13,6 +13,7 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Workspace that remembers.** Your terminals, their order and settings are saved and come back the next time you open AgentDeck.
 - **Activity status.** A pulsing dot means a terminal is printing output right now (an agent is working). A yellow dot means it finished while you were looking at another terminal.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
+- **Layouts.** Show one terminal at a time, or several at once as a grid, side by side or stacked. Each visible terminal gets its own card with its name and color; double-click a card's title to focus it alone. The terminal list can be hidden to give the grid more room.
 - **Light and dark mode**, or follow the system theme. Switch with the sun/moon button on the left rail.
 - **Drag to reorder** terminals in the sidebar.
 - Links in the terminal open in your browser.
@@ -25,6 +26,7 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 | Go to terminal 1–9 | `Ctrl+1` … `Ctrl+9` | `⌘1` … `⌘9` |
 | Next / previous terminal | `Ctrl+Tab` / `Ctrl+Shift+Tab` | same |
 | Edit current terminal | `F2` | `F2` |
+| Change layout | `Ctrl+Shift+L` | `⌘+Shift+L` |
 | Copy / paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` | `⌘C` / `⌘V` |
 
 ## Install from source
@@ -68,7 +70,7 @@ src/
 
 ## Roadmap
 
-- [ ] Split view: two terminals side by side
+- [ ] Resizable split panes
 - [ ] Several workspaces (per project) and a `agentdeck.yml` you can commit to a repo
 - [ ] Smarter agent status: detect when Claude Code or another agent is waiting for input
 - [ ] Desktop notification when a background agent finishes

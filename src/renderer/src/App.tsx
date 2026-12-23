@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { TerminalConfig, ThemePref, Workspace } from '../../shared/types'
+import type { LayoutMode, TerminalConfig, ThemePref, Workspace } from '../../shared/types'
 import { lastOutputAt, onTerminalExit, startedAt } from './bus'
-import { PRESETS, newTerminal, type Preset } from './constants'
+import { PRESETS, modKey, newTerminal, type Preset } from './constants'
 import { matchShortcut } from './shortcuts'
-import { RotateCw, Settings2, Sparkles } from 'lucide-react'
+import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Sparkles, Square } from 'lucide-react'
 import { IconTile } from './icons'
 import Rail from './components/Rail'
 import Sidebar, { type Status } from './components/Sidebar'
@@ -11,6 +11,30 @@ import TerminalView from './components/TerminalView'
 import EditDialog from './components/EditDialog'
 
 type DialogState = { mode: 'new'; initial: TerminalConfig } | { mode: 'edit'; initial: TerminalConfig }
+
+const LAYOUTS: { mode: LayoutMode; label: string; Icon: typeof Square }[] = [
+  { mode: 'single', label: 'One at a time', Icon: Square },
+  { mode: 'grid', label: 'Grid', Icon: LayoutGrid },
+  { mode: 'columns', label: 'Side by side', Icon: Columns2 },
+  { mode: 'rows', label: 'Stacked', Icon: Rows2 }
+]
+
+/** Grid template for the multi-terminal layouts. */
+function gridStyle(layout: LayoutMode, n: number): React.CSSProperties {
+  if (layout === 'single' || n === 0) return {}
+  let cols = 1
+  let rows = 1
+  if (layout === 'columns') cols = n
+  else if (layout === 'rows') rows = n
+  else {
+    cols = Math.ceil(Math.sqrt(n))
+    rows = Math.ceil(n / cols)
+  }
+  return {
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`
+  }
+}
 
 const BUSY_WINDOW_MS = 1500
 const STARTUP_GRACE_MS = 4000
@@ -24,6 +48,8 @@ export default function App() {
   const [status, setStatus] = useState<Record<string, Status>>({})
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [theme, setTheme] = useState<ThemePref>('system')
+  const [layout, setLayout] = useState<LayoutMode>('single')
+  const [sidebarHidden, setSidebarHidden] = useState(false)
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   )
@@ -45,6 +71,8 @@ export default function App() {
     ]).catch(() => undefined)
     Promise.all([window.api.loadWorkspace(), fontsReady]).then(([ws]) => {
       if (ws?.theme) setTheme(ws.theme)
+      if (ws?.layout) setLayout(ws.layout)
+      if (ws?.sidebarHidden) setSidebarHidden(true)
       if (ws && ws.terminals.length > 0) {
         setTerminals(ws.terminals)
         setActiveId(ws.terminals.some((t) => t.id === ws.activeId) ? ws.activeId : ws.terminals[0].id)
@@ -60,10 +88,10 @@ export default function App() {
   // Save on every change, debounced.
   useEffect(() => {
     if (!loaded) return
-    const ws: Workspace = { version: 1, terminals, activeId, theme }
+    const ws: Workspace = { version: 1, terminals, activeId, theme, layout, sidebarHidden }
     const t = setTimeout(() => window.api.saveWorkspace(ws), 300)
     return () => clearTimeout(t)
-  }, [loaded, terminals, activeId, theme])
+  }, [loaded, terminals, activeId, theme, layout, sidebarHidden])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -189,6 +217,9 @@ export default function App() {
         case 'edit':
           if (activeRef.current) openEdit(activeRef.current)
           break
+        case 'layout':
+          setLayout((l) => LAYOUTS[(LAYOUTS.findIndex((x) => x.mode === l) + 1) % LAYOUTS.length].mode)
+          break
       }
     }
     window.addEventListener('keydown', onKey, true)
@@ -224,9 +255,18 @@ export default function App() {
 
       <div className="card">
         <header className="topbar">
-          <div className="chip">
-            <Sparkles size={14} />
-            AgentDeck
+          <div className="topbar-left">
+            <button
+              className={'icon-btn' + (sidebarHidden ? '' : ' on')}
+              title={sidebarHidden ? 'Show terminal list' : 'Hide terminal list'}
+              onClick={() => setSidebarHidden((v) => !v)}
+            >
+              <PanelLeft size={16} />
+            </button>
+            <div className="chip">
+              <Sparkles size={14} />
+              AgentDeck
+            </div>
           </div>
 
           {active ? (
@@ -242,6 +282,20 @@ export default function App() {
           )}
 
           <div className="topbar-actions">
+            <div className="segmented" role="radiogroup" aria-label="Layout">
+              {LAYOUTS.map(({ mode, label, Icon }) => (
+                <button
+                  key={mode}
+                  role="radio"
+                  aria-checked={layout === mode}
+                  className={layout === mode ? 'on' : ''}
+                  title={`${label} (${modKey}+Shift+L to cycle)`}
+                  onClick={() => setLayout(mode)}
+                >
+                  <Icon size={15} />
+                </button>
+              ))}
+            </div>
             {active && (
               <>
                 <button className="ghost" onClick={() => openEdit(active.id)} title="Edit (F2)">
@@ -256,7 +310,7 @@ export default function App() {
         </header>
 
         <div className="card-body">
-          {terminals.length > 0 && (
+          {terminals.length > 0 && !sidebarHidden && (
             <Sidebar
               terminals={terminals}
               activeId={activeId}
@@ -273,14 +327,14 @@ export default function App() {
             />
           )}
 
-          <main className="stage">
-            {active && (
+          <main className={'stage' + (layout === 'single' ? '' : ' multi')}>
+            {active && layout === 'single' && (
               <div className="stage-meta" style={{ '--accent': active.color } as React.CSSProperties}>
                 <span className="meta-path">{active.cwd}</span>
                 {active.command && <code>$ {active.command}</code>}
               </div>
             )}
-            <div className="terminals">
+            <div className={'terminals layout-' + layout} style={gridStyle(layout, terminals.length)}>
               {terminals.map((t) => (
                 <TerminalView
                   key={t.id}
@@ -289,7 +343,15 @@ export default function App() {
                   generation={generations[t.id] ?? 0}
                   exitCode={exited[t.id]}
                   dark={dark}
+                  status={exited[t.id] !== undefined ? 'exited' : status[t.id] || 'idle'}
                   onRestart={() => restart(t.id)}
+                  onFocus={() => {
+                    if (activeRef.current !== t.id) select(t.id)
+                  }}
+                  onMaximize={() => {
+                    select(t.id)
+                    setLayout('single')
+                  }}
                 />
               ))}
             </div>

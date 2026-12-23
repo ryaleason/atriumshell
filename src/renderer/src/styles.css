@@ -255,8 +255,29 @@ code {
   gap: 12px;
 }
 
-.chip {
+.topbar-left {
   justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.icon-btn:hover,
+.icon-btn.on {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -575,16 +596,24 @@ button.secondary:hover {
   min-height: 0;
 }
 
+/* Single layout: every terminal stays mounted, only the active one is visible. */
 .terminal-pane {
   position: absolute;
   inset: 0;
-  padding: 12px 6px 6px 16px;
+  display: flex;
+  flex-direction: column;
   visibility: hidden;
-  background: var(--card);
+  background: var(--term-bg);
 }
 
 .terminal-pane.active {
   visibility: visible;
+}
+
+.terminal-host-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 6px 6px 16px;
 }
 
 .terminal-host {
@@ -594,6 +623,124 @@ button.secondary:hover {
 
 .terminal-host .xterm-viewport {
   background-color: var(--term-bg) !important;
+}
+
+.pane-header {
+  display: none;
+}
+
+/* Grid, columns and rows: several terminals visible at once, each in its own card. */
+.stage.multi {
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.terminals.layout-grid,
+.terminals.layout-columns,
+.terminals.layout-rows {
+  display: grid;
+  gap: 12px;
+}
+
+.terminals:not(.layout-single) .terminal-pane {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  min-height: 0;
+  visibility: visible;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.terminals:not(.layout-single) .terminal-pane.active {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.terminals:not(.layout-single) .pane-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  user-select: none;
+  min-width: 0;
+}
+
+.terminals:not(.layout-single) .terminal-pane.active .pane-header {
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+
+.terminals:not(.layout-single) .terminal-host-wrap {
+  padding: 8px 4px 4px 12px;
+}
+
+.pane-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.terminal-pane.active .pane-name {
+  color: var(--accent);
+}
+
+.pane-sub {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-btn {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.pane-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Layout switcher in the title bar. */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.segmented button {
+  width: 32px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button.on {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
 }
 
 /* ---------- Empty state ---------- */

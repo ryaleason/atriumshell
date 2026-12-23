@@ -8,6 +8,7 @@ const SHORTCUTS: [string, string][] = [
   ['Go to terminal 1–9', `${modKey}+1…9`],
   ['Next / previous', 'Ctrl+Tab / Ctrl+Shift+Tab'],
   ['Edit terminal', 'F2'],
+  ['Change layout', `${modKey}+Shift+L`],
   ['Copy', isMac ? '⌘C' : 'Ctrl+Shift+C'],
   ['Paste', isMac ? '⌘V' : 'Ctrl+Shift+V']
 ]

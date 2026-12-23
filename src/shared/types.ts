@@ -15,12 +15,19 @@ export interface TerminalConfig {
 
 export type ThemePref = 'light' | 'dark' | 'system'
 
+/** How terminals are arranged: one at a time, or several visible at once. */
+export type LayoutMode = 'single' | 'grid' | 'columns' | 'rows'
+
 export interface Workspace {
   version: 1
   terminals: TerminalConfig[]
   activeId: string | null
   /** App color theme. Missing means 'system'. */
   theme?: ThemePref
+  /** Terminal arrangement. Missing means 'single'. */
+  layout?: LayoutMode
+  /** Hide the terminal list, e.g. to give a grid more room. */
+  sidebarHidden?: boolean
 }
 
 export interface SpawnOptions {
