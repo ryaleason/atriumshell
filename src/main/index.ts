@@ -3,6 +3,7 @@ import fs from 'fs'
 import os from 'os'
 import path from 'path'
 import { PtyManager, expandHome } from './pty'
+import { gitBranch } from './git'
 import {
   deleteScrollback,
   loadScrollback,
@@ -110,6 +111,12 @@ ipcMain.handle('dialog:pickFolder', async (_e, current: string) => {
   })
   return res.canceled ? null : res.filePaths[0]
 })
+
+ipcMain.handle('pty:foreground', () => ptys.foreground())
+
+ipcMain.handle('git:branches', (_e, cwds: string[]) =>
+  Object.fromEntries(cwds.map((cwd) => [cwd, gitBranch(cwd)]))
+)
 
 ipcMain.on('app:focus', () => {
   if (!win) return

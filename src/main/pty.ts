@@ -73,6 +73,7 @@ function withClaudeSession(
 /** Owns every pseudo-terminal and forwards its output to the window. */
 export class PtyManager {
   private sessions = new Map<string, pty.IPty>()
+  private shellNames = new Map<string, string>()
   private wc: WebContents | null = null
 
   attach(wc: WebContents): void {
@@ -95,7 +96,9 @@ export class PtyManager {
     }
 
     try {
-      const p = pty.spawn(defaultShell(), [], {
+      const shell = defaultShell()
+      this.shellNames.set(opts.id, path.basename(shell).replace(/\.exe$/i, ''))
+      const p = pty.spawn(shell, [], {
         name: 'xterm-256color',
         cols: Math.max(2, opts.cols),
         rows: Math.max(2, opts.rows),
@@ -140,6 +143,24 @@ export class PtyManager {
     } catch {
       // Already gone.
     }
+  }
+
+  /**
+   * For each terminal, the program running in the foreground, or null when the shell itself
+   * is waiting at its prompt.
+   */
+  foreground(): Record<string, string | null> {
+    const out: Record<string, string | null> = {}
+    for (const [id, p] of this.sessions) {
+      let name: string | null = null
+      try {
+        name = p.process.replace(/\.exe$/i, '')
+      } catch {
+        // Unknown: treat as idle.
+      }
+      out[id] = name && name !== this.shellNames.get(id) ? name : null
+    }
+    return out
   }
 
   killAll(): void {

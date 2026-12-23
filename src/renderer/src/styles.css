@@ -378,14 +378,26 @@ button.secondary:hover {
 .term-item {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  padding: 9px 10px;
-  border-radius: 14px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 8px;
   cursor: pointer;
   user-select: none;
   border: 1px solid transparent;
-  transition: background 0.15s, box-shadow 0.15s;
+}
+
+/* The terminal's color, as a thin bar instead of an icon tile. */
+.term-item::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.45;
 }
 
 .term-item:hover {
@@ -394,8 +406,11 @@ button.secondary:hover {
 
 .term-item.active {
   background: var(--card);
-  box-shadow: var(--shadow-soft);
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-color: var(--line);
+}
+
+.term-item.active::before {
+  opacity: 1;
 }
 
 .term-item.drop-target {
@@ -424,6 +439,45 @@ button.secondary:hover {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  color: var(--text-2);
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  font-size: 11px;
+}
+
+.stage-meta .branch {
+  margin-left: 0;
+}
+
+.term-sub .branch {
+  margin: 0 8px 0 0;
+}
+
+.term-last {
+  color: var(--muted);
+  opacity: 0.8;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', Menlo, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.term-item .status-dot,
+.term-item .term-key,
+.term-item .term-actions {
+  margin-top: 4px;
+}
+
+.plain-icon {
+  flex-shrink: 0;
 }
 
 .rename-input {

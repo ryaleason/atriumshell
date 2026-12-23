@@ -11,6 +11,7 @@ import {
   detectedUrls,
   lastOutputAt,
   lastSavedAt,
+  lineReaders,
   onTerminalExit,
   onUrlsChange,
   serializers,
@@ -20,13 +21,14 @@ import {
   PRESETS,
   isClaudeCommand,
   modKey,
+  shortPath,
   newTerminal,
   withClaudeSession,
   type Preset
 } from './constants'
 import { matchShortcut } from './shortcuts'
 import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Square } from 'lucide-react'
-import { IconTile } from './icons'
+import { Branch, IconTile, PlainIcon } from './icons'
 import Rail from './components/Rail'
 import Sidebar, { type Status } from './components/Sidebar'
 import TerminalView, { UrlButton } from './components/TerminalView'
@@ -107,6 +109,9 @@ export default function App() {
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
   const [sizes, setSizes] = useState<Partial<Record<LayoutMode, LayoutSizes>>>({})
   const [urls, setUrls] = useState<Record<string, string>>({})
+  const [home, setHome] = useState('')
+  const [branches, setBranches] = useState<Record<string, string | null>>({})
+  const [lastLines, setLastLines] = useState<Record<string, string>>({})
   const terminalsBoxRef = useRef<HTMLDivElement>(null)
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -169,6 +174,46 @@ export default function App() {
   }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes])
 
   useEffect(() => onUrlsChange(() => setUrls(Object.fromEntries(detectedUrls))), [])
+
+  useEffect(() => {
+    window.api.appInfo().then((info) => setHome(info.home))
+  }, [])
+
+  // Git branch per folder, refreshed every few seconds (a checkout changes it).
+  const cwdKey = [...new Set(terminals.map((t) => t.cwd))].join('\n')
+  useEffect(() => {
+    if (!cwdKey) return
+    const cwds = cwdKey.split('\n')
+    let stop = false
+    const refresh = (): void => {
+      window.api.gitBranches(cwds).then((b) => {
+        if (stop) return
+        setBranches((prev) => (JSON.stringify(prev) === JSON.stringify(b) ? prev : b))
+      })
+    }
+    refresh()
+    const timer = setInterval(refresh, 4000)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [cwdKey])
+
+  // Last output line of long-running commands (dev servers, watchers), not of shells or agents.
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      // Only while the command still runs: at a shell prompt the last line is just the prompt.
+      const fg = await window.api.foreground()
+      const next: Record<string, string> = {}
+      for (const t of terminalsRef.current) {
+        if (!t.command || isClaudeCommand(t.command) || !fg[t.id]) continue
+        const line = lineReaders.get(t.id)?.()
+        if (line) next[t.id] = line
+      }
+      setLastLines((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -407,6 +452,12 @@ export default function App() {
   const groupCounts: Record<string, number> = { '': terminals.length }
   for (const t of terminals) if (t.groupId) groupCounts[t.groupId] = (groupCounts[t.groupId] ?? 0) + 1
   const shape = gridShape(layout, visible.length)
+  const places: Record<string, string> = {}
+  const branchOf: Record<string, string | null | undefined> = {}
+  for (const t of terminals) {
+    places[t.id] = shortPath(t.cwd, home)
+    branchOf[t.id] = branches[t.cwd]
+  }
   const showUrl = (t: TerminalConfig): string | undefined =>
     isClaudeCommand(t.command) ? undefined : urls[t.id]
 
@@ -448,7 +499,7 @@ export default function App() {
 
           {active ? (
             <div className="topbar-center" style={{ '--accent': active.color } as React.CSSProperties}>
-              <IconTile icon={active.icon} color={active.color} size="sm" />
+              <PlainIcon icon={active.icon} color={active.color} size={16} />
               <span className="topbar-name">{active.name}</span>
               <span className={'pill-status' + (exited[active.id] !== undefined ? ' exited' : '')}>
                 {activeStatus}
@@ -502,13 +553,17 @@ export default function App() {
               onClose={close}
               onReorder={reorder}
               onNew={() => openNew()}
+              places={places}
+              branches={branchOf}
+              lastLines={lastLines}
             />
           )}
 
           <main className={'stage' + (layout === 'single' ? '' : ' multi')}>
             {active && layout === 'single' && (
               <div className="stage-meta" style={{ '--accent': active.color } as React.CSSProperties}>
-                <span className="meta-path">{active.cwd}</span>
+                <span className="meta-path">{places[active.id]}</span>
+                {branchOf[active.id] && <Branch name={branchOf[active.id]!} />}
                 {active.command && <code>$ {active.command}</code>}
                 {showUrl(active) && <UrlButton url={showUrl(active)!} />}
               </div>
@@ -537,6 +592,8 @@ export default function App() {
                   }}
                   hidden={!!activeGroupId && t.groupId !== activeGroupId}
                   url={showUrl(t)}
+                  place={places[t.id]}
+                  branch={branchOf[t.id]}
                   onBell={() => {
                     if (wantsNotification(t) && !lookingAt(t.id)) notify(t, 'Wants your attention.')
                   }}

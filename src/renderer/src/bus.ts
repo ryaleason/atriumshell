@@ -74,3 +74,6 @@ export function onUrlsChange(listener: () => void): () => void {
   urlListeners.add(listener)
   return () => urlListeners.delete(listener)
 }
+
+/** Each mounted terminal registers how to read its last line of output. */
+export const lineReaders = new Map<string, () => string>()

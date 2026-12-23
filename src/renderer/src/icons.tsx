@@ -1,5 +1,6 @@
 import {
   Bot,
+  GitBranch,
   Brain,
   Bug,
   Container,
@@ -54,6 +55,22 @@ export function IconTile({
   return (
     <span className={'icon-tile ' + size} style={{ '--accent': color } as React.CSSProperties}>
       <Icon size={px} strokeWidth={2} />
+    </span>
+  )
+}
+
+/** The icon alone, in the terminal's color: for compact places like headers. */
+export function PlainIcon({ icon, color, size = 15 }: { icon: string; color: string; size?: number }) {
+  const Icon = TERMINAL_ICONS[icon] ?? SquareTerminal
+  return <Icon size={size} strokeWidth={2} color={color} className="plain-icon" />
+}
+
+/** A git branch name with its icon. */
+export function Branch({ name }: { name: string }) {
+  return (
+    <span className="branch">
+      <GitBranch size={11} strokeWidth={2.2} />
+      {name}
     </span>
   )
 }

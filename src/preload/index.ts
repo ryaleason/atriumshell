@@ -33,6 +33,11 @@ const api = {
   readClipboard: (): Promise<string> => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text: string): void => ipcRenderer.send('clipboard:write', text),
   appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
+  /** Program in the foreground per terminal; null when the shell is at its prompt. */
+  foreground: (): Promise<Record<string, string | null>> => ipcRenderer.invoke('pty:foreground'),
+  /** Current git branch for each folder (null outside a repository). */
+  gitBranches: (cwds: string[]): Promise<Record<string, string | null>> =>
+    ipcRenderer.invoke('git:branches', cwds),
   /** Bring the window to the front, e.g. after a notification is clicked. */
   focusWindow: (): void => ipcRenderer.send('app:focus')
 }

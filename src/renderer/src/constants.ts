@@ -79,3 +79,12 @@ export function withClaudeSession(t: TerminalConfig): TerminalConfig {
   }
   return t
 }
+
+/** "/home/me/Projects/My Project/app" -> "~/…/app"; short paths stay as they are. */
+export function shortPath(cwd: string, home: string): string {
+  let p = cwd.trim().replace(/[\\/]+$/, '') || '~'
+  if (home && (p === home || p.startsWith(home + '/'))) p = '~' + p.slice(home.length)
+  const parts = p.split('/')
+  if (parts.length <= 3) return p
+  return `${parts[0] || '/'}/…/${parts[parts.length - 1]}`.replace('//', '/')
+}

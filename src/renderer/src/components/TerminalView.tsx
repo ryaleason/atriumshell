@@ -4,10 +4,10 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SerializeAddon } from '@xterm/addon-serialize'
 import type { TerminalConfig } from '../../../shared/types'
-import { clearDetectedUrl, onTerminalData, serializers, startedAt } from '../bus'
+import { clearDetectedUrl, lineReaders, onTerminalData, serializers, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
 import { ExternalLink, Maximize2 } from 'lucide-react'
-import { IconTile } from '../icons'
+import { Branch, PlainIcon } from '../icons'
 import { isClaudeCommand, isMac } from '../constants'
 
 interface Props {
@@ -29,6 +29,9 @@ interface Props {
   url?: string
   /** The program rang the terminal bell (Claude Code does when it wants you). */
   onBell: () => void
+  /** Short folder and git branch, shown in the card header. */
+  place: string
+  branch?: string | null
 }
 
 const LIGHT_ANSI: ITheme = {
@@ -130,6 +133,15 @@ export default function TerminalView(props: Props) {
     term.loadAddon(new WebLinksAddon((_e, uri) => window.open(uri)))
     const serializer = new SerializeAddon()
     term.loadAddon(serializer)
+    lineReaders.set(id, () => {
+      // The last non-empty line above or at the cursor, e.g. "✓ built in 1.2s".
+      const buf = term.buffer.active
+      for (let y = buf.baseY + buf.cursorY; y >= Math.max(0, buf.baseY + buf.cursorY - 30); y--) {
+        const text = buf.getLine(y)?.translateToString(true).trim()
+        if (text) return text.slice(0, 120)
+      }
+      return ''
+    })
     serializers.set(id, () =>
       serializer.serialize({ scrollback: 2000, excludeAltBuffer: true, excludeModes: true })
     )
@@ -210,6 +222,7 @@ export default function TerminalView(props: Props) {
     return () => {
       disposed = true
       if (serializers.get(id)) serializers.delete(id)
+      lineReaders.delete(id)
       ro.disconnect()
       offData()
       inputSub.dispose()
@@ -251,9 +264,12 @@ export default function TerminalView(props: Props) {
     >
       {/* Shown only when several terminals are visible at once. */}
       <div className="pane-header" onDoubleClick={props.onMaximize}>
-        <IconTile icon={config.icon} color={config.color} size="sm" />
+        <PlainIcon icon={config.icon} color={config.color} size={14} />
         <span className="pane-name">{config.name}</span>
-        <span className="pane-sub">{config.command || config.cwd}</span>
+        <span className="pane-sub">
+          {props.place}
+          {props.branch && <Branch name={props.branch} />}
+        </span>
         {props.url && <UrlButton url={props.url} compact />}
         <span className={'status-dot ' + status} />
         <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>

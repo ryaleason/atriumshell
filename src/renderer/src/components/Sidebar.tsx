@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pencil, X } from 'lucide-react'
 import type { TerminalConfig } from '../../../shared/types'
 import { modKey } from '../constants'
-import { IconTile } from '../icons'
+import { Branch } from '../icons'
 
 export type Status = 'busy' | 'attention' | 'idle'
 
@@ -17,6 +17,11 @@ interface Props {
   onClose: (id: string) => void
   onReorder: (from: number, to: number) => void
   onNew: () => void
+  /** Short folder per terminal id. */
+  places: Record<string, string>
+  branches: Record<string, string | null | undefined>
+  /** Last output line, for long-running commands such as dev servers. */
+  lastLines: Record<string, string>
 }
 
 export default function Sidebar(props: Props) {
@@ -33,9 +38,6 @@ export default function Sidebar(props: Props) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-title">
-        Terminals <span className="count">{terminals.length}</span>
-      </div>
 
       <div className="term-list">
         {terminals.map((t, i) => {
@@ -69,7 +71,6 @@ export default function Sidebar(props: Props) {
               }}
               title={`${t.name}\n${t.cwd}${t.command ? '\n$ ' + t.command : ''}\n\nDouble-click to rename`}
             >
-              <IconTile icon={t.icon} color={t.color} />
               <div className="term-text">
                 {renaming === t.id ? (
                   <input
@@ -86,7 +87,11 @@ export default function Sidebar(props: Props) {
                 ) : (
                   <span className="term-name">{t.name}</span>
                 )}
-                <span className="term-sub">{t.command || t.cwd}</span>
+                <span className="term-sub">
+                  {props.branches[t.id] && <Branch name={props.branches[t.id]!} />}
+                  {props.places[t.id]}
+                </span>
+                {props.lastLines[t.id] && <span className="term-last">{props.lastLines[t.id]}</span>}
               </div>
               <span className={'status-dot ' + st} title={statusLabel(st)} />
               {i < 9 && (
