@@ -32,7 +32,9 @@ const api = {
     ipcRenderer.invoke('dialog:pickFolder', current),
   readClipboard: (): Promise<string> => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text: string): void => ipcRenderer.send('clipboard:write', text),
-  appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info')
+  appInfo: (): Promise<AppInfo> => ipcRenderer.invoke('app:info'),
+  /** Bring the window to the front, e.g. after a notification is clicked. */
+  focusWindow: (): void => ipcRenderer.send('app:focus')
 }
 
 contextBridge.exposeInMainWorld('api', api)

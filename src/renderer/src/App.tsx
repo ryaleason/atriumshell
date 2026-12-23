@@ -1,13 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LayoutMode, TerminalConfig, ThemePref, Workspace } from '../../shared/types'
-import { lastOutputAt, lastSavedAt, onTerminalExit, serializers, startedAt } from './bus'
-import { PRESETS, modKey, newTerminal, withClaudeSession, type Preset } from './constants'
+import type {
+  LayoutMode,
+  LayoutSizes,
+  TerminalConfig,
+  TerminalGroup,
+  ThemePref,
+  Workspace
+} from '../../shared/types'
+import {
+  detectedUrls,
+  lastOutputAt,
+  lastSavedAt,
+  onTerminalExit,
+  onUrlsChange,
+  serializers,
+  startedAt
+} from './bus'
+import {
+  PRESETS,
+  isClaudeCommand,
+  modKey,
+  newTerminal,
+  withClaudeSession,
+  type Preset
+} from './constants'
 import { matchShortcut } from './shortcuts'
-import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Sparkles, Square } from 'lucide-react'
+import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Square } from 'lucide-react'
 import { IconTile } from './icons'
 import Rail from './components/Rail'
 import Sidebar, { type Status } from './components/Sidebar'
-import TerminalView from './components/TerminalView'
+import TerminalView, { UrlButton } from './components/TerminalView'
+import GroupMenu from './components/GroupMenu'
+import Gutters from './components/Gutters'
 import EditDialog from './components/EditDialog'
 
 type DialogState = { mode: 'new'; initial: TerminalConfig } | { mode: 'edit'; initial: TerminalConfig }
@@ -19,34 +43,54 @@ const LAYOUTS: { mode: LayoutMode; label: string; Icon: typeof Square }[] = [
   { mode: 'rows', label: 'Stacked', Icon: Rows2 }
 ]
 
+interface GridShape {
+  cols: number
+  rows: number
+  /** Past two rows the grid scrolls and rows keep a fixed height. */
+  fixedRows: boolean
+}
+
+function gridShape(layout: LayoutMode, n: number): GridShape {
+  if (layout === 'columns') return { cols: Math.max(n, 1), rows: 1, fixedRows: false }
+  if (layout === 'rows') return { cols: 1, rows: Math.max(n, 1), fixedRows: false }
+  // Grid: at most 3 per row.
+  const cols = Math.max(Math.min(n, GRID_MAX_COLUMNS), 1)
+  const rows = Math.max(Math.ceil(n / cols), 1)
+  return { cols, rows, fixedRows: rows > 2 }
+}
+
+/** Track list from dragged sizes, or equal tracks if they don't fit this shape. */
+function tracks(count: number, custom: number[] | undefined): string {
+  if (custom && custom.length === count) return custom.map((f) => `minmax(0, ${f}fr)`).join(' ')
+  return `repeat(${count}, minmax(0, 1fr))`
+}
+
 /** Grid template for the multi-terminal layouts. */
-function gridStyle(layout: LayoutMode, n: number): React.CSSProperties {
+function gridStyle(layout: LayoutMode, n: number, sizes: LayoutSizes | undefined): React.CSSProperties {
   if (layout === 'single' || n === 0) return {}
-  let cols = 1
-  let rows = 1
-  if (layout === 'columns') cols = n
-  else if (layout === 'rows') rows = n
-  else {
-    // At most 3 per row. Past two rows, rows keep half the height and the grid scrolls.
-    cols = Math.min(n, GRID_MAX_COLUMNS)
-    rows = Math.ceil(n / cols)
-    if (rows > 2) {
-      return {
-        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        gridAutoRows: 'calc((100% - 18px) / 2)',
-        overflowY: 'auto'
-      }
+  const { cols, rows, fixedRows } = gridShape(layout, n)
+  if (fixedRows) {
+    return {
+      gridTemplateColumns: tracks(cols, sizes?.cols),
+      gridAutoRows: 'calc((100% - 18px) / 2)',
+      overflowY: 'auto'
     }
   }
   return {
-    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-    gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`
+    gridTemplateColumns: tracks(cols, sizes?.cols),
+    gridTemplateRows: tracks(rows, sizes?.rows)
   }
 }
 
 const GRID_MAX_COLUMNS = 3
 const BUSY_WINDOW_MS = 1500
 const STARTUP_GRACE_MS = 4000
+/** Only work that kept printing at least this long is worth a notification. */
+const NOTIFY_MIN_BUSY_MS = 4000
+
+function wantsNotification(t: TerminalConfig): boolean {
+  return t.notify ?? isClaudeCommand(t.command)
+}
 
 export default function App() {
   const [loaded, setLoaded] = useState(false)
@@ -59,15 +103,22 @@ export default function App() {
   const [theme, setTheme] = useState<ThemePref>('system')
   const [layout, setLayout] = useState<LayoutMode>('single')
   const [sidebarHidden, setSidebarHidden] = useState(false)
+  const [groups, setGroups] = useState<TerminalGroup[]>([])
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null)
+  const [sizes, setSizes] = useState<Partial<Record<LayoutMode, LayoutSizes>>>({})
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const terminalsBoxRef = useRef<HTMLDivElement>(null)
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   )
   const dark = theme === 'dark' || (theme === 'system' && systemDark)
 
+  const activeGroupIdRef = useRef<string | null>(null)
   const terminalsRef = useRef(terminals)
   terminalsRef.current = terminals
   const activeRef = useRef(activeId)
   activeRef.current = activeId
+  activeGroupIdRef.current = activeGroupId
   const statusRef = useRef(status)
   statusRef.current = status
 
@@ -82,6 +133,11 @@ export default function App() {
       if (ws?.theme) setTheme(ws.theme)
       if (ws?.layout) setLayout(ws.layout)
       if (ws?.sidebarHidden) setSidebarHidden(true)
+      if (ws?.groups) setGroups(ws.groups)
+      if (ws?.sizes) setSizes(ws.sizes)
+      if (ws?.activeGroupId && ws.groups?.some((g) => g.id === ws.activeGroupId)) {
+        setActiveGroupId(ws.activeGroupId)
+      }
       if (ws && ws.terminals.length > 0) {
         setTerminals(ws.terminals.map(withClaudeSession))
         setActiveId(ws.terminals.some((t) => t.id === ws.activeId) ? ws.activeId : ws.terminals[0].id)
@@ -97,10 +153,22 @@ export default function App() {
   // Save on every change, debounced.
   useEffect(() => {
     if (!loaded) return
-    const ws: Workspace = { version: 1, terminals, activeId, theme, layout, sidebarHidden }
+    const ws: Workspace = {
+      version: 1,
+      terminals,
+      activeId,
+      theme,
+      layout,
+      sidebarHidden,
+      groups,
+      activeGroupId,
+      sizes
+    }
     const t = setTimeout(() => window.api.saveWorkspace(ws), 300)
     return () => clearTimeout(t)
-  }, [loaded, terminals, activeId, theme, layout, sidebarHidden])
+  }, [loaded, terminals, activeId, theme, layout, sidebarHidden, groups, activeGroupId, sizes])
+
+  useEffect(() => onUrlsChange(() => setUrls(Object.fromEntries(detectedUrls))), [])
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
@@ -143,6 +211,23 @@ export default function App() {
     []
   )
 
+  // Desktop notification, at most one per terminal every few seconds.
+  const lastNotifiedAt = useRef(new Map<string, number>())
+  const notify = useCallback((t: TerminalConfig, body: string) => {
+    const now = Date.now()
+    if (now - (lastNotifiedAt.current.get(t.id) ?? 0) < 8000) return
+    lastNotifiedAt.current.set(t.id, now)
+    const n = new Notification(t.name, { body })
+    n.onclick = () => {
+      window.api.focusWindow()
+      selectRef.current(t.id)
+    }
+  }, [])
+  const busySince = useRef(new Map<string, number>())
+
+  /** Notify for a terminal only when you are not already looking at it. */
+  const lookingAt = (id: string): boolean => document.hasFocus() && activeRef.current === id
+
   // Busy = printed output in the last moment. Attention = stopped while you were elsewhere.
   useEffect(() => {
     const timer = setInterval(() => {
@@ -154,6 +239,13 @@ export default function App() {
         const inGrace = now - (startedAt.get(t.id) ?? 0) < STARTUP_GRACE_MS
         const busy = !inGrace && now - (lastOutputAt.get(t.id) ?? 0) < BUSY_WINDOW_MS
         const away = t.id !== activeRef.current
+        if (busy && prev[t.id] !== 'busy') busySince.current.set(t.id, now)
+        if (!busy && prev[t.id] === 'busy') {
+          const ranFor = now - (busySince.current.get(t.id) ?? now)
+          if (ranFor >= NOTIFY_MIN_BUSY_MS && wantsNotification(t) && !lookingAt(t.id)) {
+            notify(t, 'Finished, or waiting for your input.')
+          }
+        }
         let s: Status = 'idle'
         if (busy) s = 'busy'
         else if (away && (prev[t.id] === 'busy' || prev[t.id] === 'attention')) s = 'attention'
@@ -166,15 +258,42 @@ export default function App() {
   }, [])
 
   const active = terminals.find((t) => t.id === activeId) ?? null
+  const visible = activeGroupId ? terminals.filter((t) => t.groupId === activeGroupId) : terminals
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
 
   useEffect(() => {
     document.title = active ? `${active.name} — AgentDeck` : 'AgentDeck'
   }, [active?.name])
 
   const select = useCallback((id: string) => {
+    // A terminal outside the group being shown: switch to a view that has it.
+    const t = terminalsRef.current.find((x) => x.id === id)
+    setActiveGroupId((g) => (g && t && t.groupId !== g ? null : g))
     setActiveId(id)
     setStatus((s) => (s[id] === 'attention' ? { ...s, [id]: 'idle' } : s))
   }, [])
+  const selectRef = useRef(select)
+  selectRef.current = select
+
+  const selectGroup = (groupId: string | null): void => {
+    setActiveGroupId(groupId)
+    const inGroup = groupId ? terminals.filter((t) => t.groupId === groupId) : terminals
+    if (!inGroup.some((t) => t.id === activeId)) setActiveId(inGroup[0]?.id ?? null)
+  }
+
+  const createGroup = (): string => {
+    const id = crypto.randomUUID()
+    setGroups((gs) => [...gs, { id, name: `Group ${gs.length + 1}` }])
+    selectGroup(id)
+    return id
+  }
+
+  const deleteGroup = (groupId: string): void => {
+    setGroups((gs) => gs.filter((g) => g.id !== groupId))
+    setTerminals((ts) => ts.map((t) => (t.groupId === groupId ? { ...t, groupId: undefined } : t)))
+    if (activeGroupId === groupId) setActiveGroupId(null)
+  }
 
   const restart = useCallback((id: string) => {
     setExited((e) => ({ ...e, [id]: undefined }))
@@ -192,7 +311,11 @@ export default function App() {
       : { name: 'Terminal' }
     setDialog({
       mode: 'new',
-      initial: newTerminal({ ...fromPreset, cwd: current?.cwd ?? '~' })
+      initial: newTerminal({
+        ...fromPreset,
+        cwd: current?.cwd ?? '~',
+        groupId: activeGroupIdRef.current ?? undefined
+      })
     })
   }, [])
 
@@ -207,23 +330,29 @@ export default function App() {
     if (exited[id] === undefined && !window.confirm(`Close "${t.name}"? Its running process will be stopped.`)) {
       return
     }
-    const idx = terminals.findIndex((x) => x.id === id)
+    const idx = visible.findIndex((x) => x.id === id)
     const rest = terminals.filter((x) => x.id !== id)
+    const restVisible = visible.filter((x) => x.id !== id)
     setTerminals(rest)
-    if (activeId === id) setActiveId(rest[Math.min(idx, rest.length - 1)]?.id ?? null)
+    if (activeId === id) setActiveId(restVisible[Math.min(idx, restVisible.length - 1)]?.id ?? null)
     lastOutputAt.delete(id)
     lastSavedAt.delete(id)
     startedAt.delete(id)
     window.api.deleteScrollback(id)
   }
 
-  const reorder = (from: number, to: number): void =>
+  /** Indexes are in the visible list; the move happens in the full list. */
+  const reorder = (from: number, to: number): void => {
+    const fromId = visible[from]?.id
+    const toId = visible[to]?.id
+    if (!fromId || !toId) return
     setTerminals((ts) => {
       const next = [...ts]
-      const [moved] = next.splice(from, 1)
-      next.splice(to, 0, moved)
+      const [moved] = next.splice(next.findIndex((t) => t.id === fromId), 1)
+      next.splice(next.findIndex((t) => t.id === toId) + (from < to ? 1 : 0), 0, moved)
       return next
     })
+  }
 
   // App shortcuts, caught before the terminal sees them.
   useEffect(() => {
@@ -232,7 +361,7 @@ export default function App() {
       if (!action || dialog) return
       e.preventDefault()
       e.stopPropagation()
-      const ts = terminalsRef.current
+      const ts = visibleRef.current
       const idx = ts.findIndex((t) => t.id === activeRef.current)
       switch (action.type) {
         case 'new':
@@ -275,6 +404,12 @@ export default function App() {
 
   if (!loaded) return <div className="app loading" />
 
+  const groupCounts: Record<string, number> = { '': terminals.length }
+  for (const t of terminals) if (t.groupId) groupCounts[t.groupId] = (groupCounts[t.groupId] ?? 0) + 1
+  const shape = gridShape(layout, visible.length)
+  const showUrl = (t: TerminalConfig): string | undefined =>
+    isClaudeCommand(t.command) ? undefined : urls[t.id]
+
   const activeStatus = active
     ? exited[active.id] !== undefined
       ? `Exited (${exited[active.id]})`
@@ -298,10 +433,17 @@ export default function App() {
             >
               <PanelLeft size={16} />
             </button>
-            <div className="chip">
-              <Sparkles size={14} />
-              AgentDeck
-            </div>
+            <GroupMenu
+              groups={groups}
+              activeGroupId={activeGroupId}
+              counts={groupCounts}
+              onSelect={selectGroup}
+              onCreate={createGroup}
+              onRename={(id, name) =>
+                setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)))
+              }
+              onDelete={deleteGroup}
+            />
           </div>
 
           {active ? (
@@ -345,9 +487,9 @@ export default function App() {
         </header>
 
         <div className="card-body">
-          {terminals.length > 0 && !sidebarHidden && (
+          {visible.length > 0 && !sidebarHidden && (
             <Sidebar
-              terminals={terminals}
+              terminals={visible}
               activeId={activeId}
               status={status}
               exited={exited}
@@ -368,9 +510,14 @@ export default function App() {
               <div className="stage-meta" style={{ '--accent': active.color } as React.CSSProperties}>
                 <span className="meta-path">{active.cwd}</span>
                 {active.command && <code>$ {active.command}</code>}
+                {showUrl(active) && <UrlButton url={showUrl(active)!} />}
               </div>
             )}
-            <div className={'terminals layout-' + layout} style={gridStyle(layout, terminals.length)}>
+            <div
+              ref={terminalsBoxRef}
+              className={'terminals layout-' + layout}
+              style={gridStyle(layout, visible.length, sizes[layout])}
+            >
               {terminals.map((t) => (
                 <TerminalView
                   key={t.id}
@@ -388,11 +535,31 @@ export default function App() {
                     select(t.id)
                     setLayout('single')
                   }}
+                  hidden={!!activeGroupId && t.groupId !== activeGroupId}
+                  url={showUrl(t)}
+                  onBell={() => {
+                    if (wantsNotification(t) && !lookingAt(t.id)) notify(t, 'Wants your attention.')
+                  }}
                 />
               ))}
+              {layout !== 'single' && visible.length > 1 && (
+                <Gutters
+                  containerRef={terminalsBoxRef}
+                  cols={shape.cols}
+                  rows={shape.rows}
+                  fixedRows={shape.fixedRows}
+                  version={`${layout}:${visible.map((t) => t.id).join()}:${JSON.stringify(sizes[layout])}:${sidebarHidden}`}
+                  onResize={(axis, s) =>
+                    setSizes((all) => ({ ...all, [layout]: { ...all[layout], [axis]: s } }))
+                  }
+                  onReset={(axis) =>
+                    setSizes((all) => ({ ...all, [layout]: { ...all[layout], [axis]: undefined } }))
+                  }
+                />
+              )}
             </div>
 
-            {terminals.length === 0 && (
+            {visible.length === 0 && (
               <div className="empty">
                 <h1>
                   <span className="muted">Hi there,</span> ready to run
@@ -420,6 +587,7 @@ export default function App() {
         <EditDialog
           mode={dialog.mode}
           initial={dialog.initial}
+          groups={groups}
           onSave={saveDialog}
           onCancel={() => setDialog(null)}
         />

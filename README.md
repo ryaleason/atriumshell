@@ -15,6 +15,10 @@ AgentDeck puts every terminal in one window and gives each one a **name, color a
 - **Activity status.** A pulsing dot means a terminal is printing output right now (an agent is working). A yellow dot means it finished while you were looking at another terminal.
 - **Keyboard first.** Switch, create and edit terminals without the mouse.
 - **Layouts.** Show one terminal at a time, or several at once as a grid (up to 3 per row, scrolling down when there are more), side by side or stacked. Each visible terminal gets its own card with its name and color; double-click a card's title to focus it alone. The terminal list can be hidden to give the grid more room.
+- **Resizable cards.** Drag the gaps between cards to make one terminal bigger. Double-click a gap to make them equal again.
+- **Groups.** Sort terminals into groups (one per project, say) and switch between them from the menu at the top left. Terminals in other groups keep running in the background.
+- **Notifications.** Get a desktop notification when a terminal that worked for a while goes quiet (it finished, or it is waiting for you) while you look at another terminal or another app. On by default for Claude terminals, a checkbox for any terminal.
+- **Open the dev server in one click.** When a terminal prints a local address such as `http://localhost:5173`, a button to open it in your browser appears next to it.
 - **Light and dark mode**, or follow the system theme. Switch with the sun/moon button on the left rail.
 - **Drag to reorder** terminals in the sidebar.
 - Links in the terminal open in your browser.
@@ -71,10 +75,8 @@ src/
 
 ## Roadmap
 
-- [ ] Resizable split panes
-- [ ] Several workspaces (per project) and a `agentdeck.yml` you can commit to a repo
+- [ ] An `agentdeck.yml` you can commit to a repo
 - [ ] Smarter agent status: detect when Claude Code or another agent is waiting for input
-- [ ] Desktop notification when a background agent finishes
 - [ ] Search in terminal output
 - [ ] Custom themes and font settings
 - [ ] Signed release builds for macOS and Windows

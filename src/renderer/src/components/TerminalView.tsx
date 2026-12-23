@@ -4,9 +4,9 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { SerializeAddon } from '@xterm/addon-serialize'
 import type { TerminalConfig } from '../../../shared/types'
-import { onTerminalData, serializers, startedAt } from '../bus'
+import { clearDetectedUrl, onTerminalData, serializers, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
-import { Maximize2 } from 'lucide-react'
+import { ExternalLink, Maximize2 } from 'lucide-react'
 import { IconTile } from '../icons'
 import { isClaudeCommand, isMac } from '../constants'
 
@@ -23,6 +23,12 @@ interface Props {
   onFocus: () => void
   /** Show only this terminal (single layout). */
   onMaximize: () => void
+  /** Not in the group being shown: keep running, but take no space. */
+  hidden: boolean
+  /** Local server address this terminal printed, if any. */
+  url?: string
+  /** The program rang the terminal bell (Claude Code does when it wants you). */
+  onBell: () => void
 }
 
 const LIGHT_ANSI: ITheme = {
@@ -88,6 +94,8 @@ export default function TerminalView(props: Props) {
   exitedRef.current = exitCode !== undefined
   const darkRef = useRef(dark)
   darkRef.current = dark
+  const bellRef = useRef(props.onBell)
+  bellRef.current = props.onBell
   const restartRef = useRef(onRestart)
   restartRef.current = onRestart
 
@@ -158,6 +166,8 @@ export default function TerminalView(props: Props) {
 
     let disposed = false
     startedAt.set(id, Date.now())
+    clearDetectedUrl(id)
+    const bellSub = term.onBell(() => bellRef.current())
 
     // On the first start after AgentDeck opens, show what this terminal printed last time.
     // Claude terminals are skipped: resuming the conversation shows its history itself.
@@ -204,6 +214,7 @@ export default function TerminalView(props: Props) {
       offData()
       inputSub.dispose()
       resizeSub.dispose()
+      bellSub.dispose()
       window.api.kill(id)
       term.dispose()
       termRef.current = null
@@ -234,7 +245,7 @@ export default function TerminalView(props: Props) {
 
   return (
     <div
-      className={'terminal-pane' + (active ? ' active' : '')}
+      className={'terminal-pane' + (active ? ' active' : '') + (props.hidden ? ' off' : '')}
       style={{ '--accent': config.color } as React.CSSProperties}
       onMouseDownCapture={props.onFocus}
     >
@@ -243,6 +254,7 @@ export default function TerminalView(props: Props) {
         <IconTile icon={config.icon} color={config.color} size="sm" />
         <span className="pane-name">{config.name}</span>
         <span className="pane-sub">{config.command || config.cwd}</span>
+        {props.url && <UrlButton url={props.url} compact />}
         <span className={'status-dot ' + status} />
         <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>
           <Maximize2 size={13} />
@@ -252,5 +264,26 @@ export default function TerminalView(props: Props) {
         <div className="terminal-host" ref={elRef} />
       </div>
     </div>
+  )
+}
+
+/** A pill that opens the terminal's local server in the browser. */
+export function UrlButton({ url, compact }: { url: string; compact?: boolean }) {
+  const full = url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  // In a small card, the port says enough: ":5173".
+  const port = full.match(/:(\d+)/)?.[0]
+  const label = compact && port ? port : full
+  return (
+    <button
+      className="url-pill"
+      title={`Open ${url} in your browser`}
+      onClick={(e) => {
+        e.stopPropagation()
+        window.open(url)
+      }}
+    >
+      {label}
+      <ExternalLink size={11} />
+    </button>
   )
 }

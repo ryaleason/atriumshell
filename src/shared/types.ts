@@ -18,6 +18,21 @@ export interface TerminalConfig {
    * resumed after AgentDeck restarts.
    */
   claudeSessionId?: string
+  /** Group (project) this terminal belongs to. Missing means no group. */
+  groupId?: string
+  /** Desktop notification when it finishes while you look elsewhere. Missing: on for Claude. */
+  notify?: boolean
+}
+
+export interface TerminalGroup {
+  id: string
+  name: string
+}
+
+/** Custom track sizes (fr units) for a multi-terminal layout. */
+export interface LayoutSizes {
+  cols?: number[]
+  rows?: number[]
 }
 
 export type ThemePref = 'light' | 'dark' | 'system'
@@ -35,6 +50,11 @@ export interface Workspace {
   layout?: LayoutMode
   /** Hide the terminal list, e.g. to give a grid more room. */
   sidebarHidden?: boolean
+  groups?: TerminalGroup[]
+  /** Group being shown. Missing or null shows every terminal. */
+  activeGroupId?: string | null
+  /** Dragged card sizes, per layout. */
+  sizes?: Partial<Record<LayoutMode, LayoutSizes>>
 }
 
 export interface SpawnOptions {

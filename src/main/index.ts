@@ -111,6 +111,13 @@ ipcMain.handle('dialog:pickFolder', async (_e, current: string) => {
   return res.canceled ? null : res.filePaths[0]
 })
 
+ipcMain.on('app:focus', () => {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+})
+
 ipcMain.handle('clipboard:read', () => clipboard.readText())
 ipcMain.on('clipboard:write', (_e, text: string) => clipboard.writeText(text))
 
