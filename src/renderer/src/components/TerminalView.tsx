@@ -7,7 +7,7 @@ import type { TerminalConfig } from '../../../shared/types'
 import { clearDetectedUrl, lineReaders, onTerminalData, serializers, startedAt } from '../bus'
 import { matchShortcut } from '../shortcuts'
 import { ExternalLink, Maximize2 } from 'lucide-react'
-import { AccountTag, Branch, PlainIcon } from '../icons'
+import { AccountTag, Branch } from '../icons'
 import { isClaudeCommand, isMac } from '../constants'
 
 interface Props {
@@ -18,6 +18,10 @@ interface Props {
   exitCode: number | undefined
   /** 'incognito' or a saved account's name; missing for the main account. */
   accountLabel?: string
+  /** Its Ctrl+N number in the visible list, 1 to 9. */
+  number?: number
+  /** Several terminals are on screen at once. */
+  multi?: boolean
   dark: boolean
   /** Text size in pixels. */
   fontSize: number
@@ -277,8 +281,8 @@ export default function TerminalView(props: Props) {
       onMouseDownCapture={props.onFocus}
     >
       {/* Shown only when several terminals are visible at once. */}
-      <div className="pane-header" onDoubleClick={props.onMaximize}>
-        <PlainIcon icon={config.icon} color={config.color} size={14} />
+      <div className="pane-header" onDoubleClick={props.multi ? props.onMaximize : undefined}>
+        {props.number !== undefined && <span className="pane-num">{props.number}</span>}
         <span className="pane-name">{config.name}</span>
         {props.accountLabel && <AccountTag label={props.accountLabel} />}
         <span className="pane-sub">
@@ -286,9 +290,11 @@ export default function TerminalView(props: Props) {
           {props.branch && <Branch name={props.branch} />}
         </span>
         {props.url && <UrlButton url={props.url} compact />}
-        <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>
-          <Maximize2 size={13} />
-        </button>
+        {props.multi && (
+          <button className="pane-btn" title="Show only this terminal" onClick={props.onMaximize}>
+            <Maximize2 size={13} />
+          </button>
+        )}
       </div>
       <div className="terminal-host-wrap">
         <div className="terminal-host" ref={elRef} />

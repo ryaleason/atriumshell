@@ -30,7 +30,7 @@ import {
 } from './constants'
 import { matchShortcut } from './shortcuts'
 import { Columns2, LayoutGrid, PanelLeft, RotateCw, Rows2, Settings2, Square } from 'lucide-react'
-import { Branch, IconTile, PlainIcon } from './icons'
+import { AccountTag, Branch, IconTile } from './icons'
 import Rail from './components/Rail'
 import Sidebar from './components/Sidebar'
 import TerminalView, { UrlButton } from './components/TerminalView'
@@ -467,6 +467,11 @@ export default function App() {
     places[t.id] = shortPath(t.cwd, home)
     branchOf[t.id] = branches[t.cwd]
   }
+  // The number shown on each card is the Ctrl+N that switches to it.
+  const visibleIndex: Record<string, number | undefined> = {}
+  visible.forEach((t, i) => {
+    if (i < 9) visibleIndex[t.id] = i + 1
+  })
   const accountName = Object.fromEntries(accounts.map((a) => [a.id, a.name]))
   const accountLabels: Record<string, string> = {}
   for (const t of terminals) {
@@ -479,78 +484,9 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="backdrop" aria-hidden />
       <Rail onNew={() => openNew()} onNewIncognito={openIncognito} theme={theme} onTheme={setTheme} />
 
-      <div className="card">
-        <header className="topbar">
-          <div className="topbar-left">
-            <button
-              className={'icon-btn' + (sidebarHidden ? '' : ' on')}
-              title={sidebarHidden ? 'Show terminal list' : 'Hide terminal list'}
-              onClick={() => setSidebarHidden((v) => !v)}
-            >
-              <PanelLeft size={16} />
-            </button>
-            <GroupMenu
-              groups={groups}
-              activeGroupId={activeGroupId}
-              counts={groupCounts}
-              onSelect={selectGroup}
-              onCreate={createGroup}
-              onRename={(id, name) =>
-                setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)))
-              }
-              onDelete={deleteGroup}
-            />
-          </div>
-
-          {active ? (
-            <div className="topbar-center" style={{ '--accent': active.color } as React.CSSProperties}>
-              <PlainIcon icon={active.icon} color={active.color} size={16} />
-              <button
-                className="topbar-name"
-                title={`Go to another terminal (${isMac ? '⌘K' : 'Ctrl+Shift+K'})`}
-                onClick={() => setSwitcherOpen(true)}
-              >
-                {active.name}
-              </button>
-              {exited[active.id] !== undefined && (
-                <span className="pill-status exited">Exited ({exited[active.id]})</span>
-              )}
-            </div>
-          ) : (
-            <div className="topbar-center muted">No terminal open</div>
-          )}
-
-          <div className="topbar-actions">
-            <div className="segmented" role="radiogroup" aria-label="Layout">
-              {LAYOUTS.map(({ mode, label, Icon }) => (
-                <button
-                  key={mode}
-                  role="radio"
-                  aria-checked={layout === mode}
-                  className={layout === mode ? 'on' : ''}
-                  title={`${label} (${modKey}+Shift+L to cycle)`}
-                  onClick={() => setLayout(mode)}
-                >
-                  <Icon size={15} />
-                </button>
-              ))}
-            </div>
-            {active && (
-              <>
-                <button className="ghost" onClick={() => openEdit(active.id)} title="Edit (F2)">
-                  <Settings2 size={15} /> Edit
-                </button>
-                <button className="dark" onClick={() => restart(active.id)} title="Restart this terminal">
-                  <RotateCw size={14} /> Restart
-                </button>
-              </>
-            )}
-          </div>
-        </header>
-
+      <div className="workbench">
         <div className="card-body">
           {visible.length > 0 && !sidebarHidden && (
             <Sidebar
@@ -574,14 +510,6 @@ export default function App() {
           )}
 
           <main className={'stage' + (layout === 'single' ? '' : ' multi')}>
-            {active && layout === 'single' && (
-              <div className="stage-meta" style={{ '--accent': active.color } as React.CSSProperties}>
-                <span className="meta-path">{places[active.id]}</span>
-                {branchOf[active.id] && <Branch name={branchOf[active.id]!} />}
-                {active.command && <code>$ {active.command}</code>}
-                {showUrl(active) && <UrlButton url={showUrl(active)!} />}
-              </div>
-            )}
             <div
               ref={terminalsBoxRef}
               className={'terminals layout-' + layout}
@@ -597,6 +525,8 @@ export default function App() {
                   dark={dark}
                   fontSize={fontSize}
                   accountLabel={accountLabels[t.id]}
+                  number={visibleIndex[t.id]}
+                  multi={layout !== 'single'}
                   onRestart={() => restart(t.id)}
                   onFocus={() => {
                     if (activeRef.current !== t.id) select(t.id)
@@ -653,6 +583,76 @@ export default function App() {
             )}
           </main>
         </div>
+
+        <footer className="statusbar">
+          <div className="sb-left">
+            <button
+              className={'sb-btn' + (sidebarHidden ? '' : ' on')}
+              title={sidebarHidden ? 'Show terminal list' : 'Hide terminal list'}
+              onClick={() => setSidebarHidden((v) => !v)}
+            >
+              <PanelLeft size={14} />
+            </button>
+            <GroupMenu
+              groups={groups}
+              activeGroupId={activeGroupId}
+              counts={groupCounts}
+              onSelect={selectGroup}
+              onCreate={createGroup}
+              onRename={(id, name) =>
+                setGroups((gs) => gs.map((g) => (g.id === id ? { ...g, name } : g)))
+              }
+              onDelete={deleteGroup}
+            />
+          </div>
+
+          {active ? (
+            <div className="sb-active" style={{ '--accent': active.color } as React.CSSProperties}>
+              <button
+                className="sb-name"
+                title={`Go to another terminal (${isMac ? '⌘K' : 'Ctrl+Shift+K'})`}
+                onClick={() => setSwitcherOpen(true)}
+              >
+                {active.name}
+              </button>
+              {exited[active.id] !== undefined && (
+                <span className="sb-exited">exited ({exited[active.id]})</span>
+              )}
+              <span className="sb-meta">{places[active.id]}</span>
+              {branchOf[active.id] && <Branch name={branchOf[active.id]!} />}
+              {accountLabels[active.id] && <AccountTag label={accountLabels[active.id]} />}
+              {active.command && <code className="sb-cmd">$ {active.command}</code>}
+              {showUrl(active) && <UrlButton url={showUrl(active)!} />}
+            </div>
+          ) : (
+            <div className="sb-active muted">No terminal open</div>
+          )}
+
+          <div className="sb-right">
+            {LAYOUTS.map(({ mode, label, Icon }) => (
+              <button
+                key={mode}
+                className={'sb-btn' + (layout === mode ? ' on' : '')}
+                aria-pressed={layout === mode}
+                title={`${label} (${modKey}+Shift+L to cycle)`}
+                onClick={() => setLayout(mode)}
+              >
+                <Icon size={14} />
+              </button>
+            ))}
+            {active && (
+              <>
+                <span className="sb-sep" />
+                <button className="sb-btn" onClick={() => openEdit(active.id)} title="Edit terminal (F2)">
+                  <Settings2 size={14} />
+                </button>
+                <button className="sb-btn" onClick={() => restart(active.id)} title="Restart terminal">
+                  <RotateCw size={14} />
+                </button>
+              </>
+            )}
+          </div>
+        </footer>
       </div>
 
       {switcherOpen && (
