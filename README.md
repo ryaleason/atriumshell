@@ -65,6 +65,10 @@ The Windows and macOS builds are not signed with a paid certificate yet, so the 
 - **Windows:** SmartScreen says "Windows protected your PC". Click **More info**, then **Run anyway**.
 - **macOS:** if it says the app "is damaged" or "cannot be opened", run `xattr -cr /Applications/Atriumshell.app` in Terminal once, then open it again (or right-click the app and choose **Open**).
 
+### Updates
+
+Atriumshell checks for a new release when it starts and every few hours. The Windows installer and the AppImage download it in the background and show **Restart to update** in the title bar; your terminals come back after the restart. The `.deb` and macOS builds can't replace themselves, so they show an **Update** button that opens the download page.
+
 ## Keyboard shortcuts
 
 | Action | Linux / Windows | macOS |
