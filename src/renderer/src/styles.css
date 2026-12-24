@@ -756,8 +756,7 @@ button.secondary:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px 8px;
-  border-top: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  padding: 8px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   user-select: none;
@@ -765,7 +764,6 @@ button.secondary:hover {
 }
 
 .terminals:not(.layout-single) .terminal-pane.active .pane-header {
-  border-top-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, var(--card));
 }
 
