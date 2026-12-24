@@ -6,6 +6,7 @@ import { PtyManager, expandHome } from './pty'
 import { gitBranch } from './git'
 import { loadResume, saveResume } from './resume'
 import { forgetAccount, forgetAllIncognito, forgetIncognito } from './accounts'
+import { setupUpdater } from './updater'
 import {
   deleteScrollback,
   loadScrollback,
@@ -218,6 +219,7 @@ app.whenReady().then(() => {
   ptys.setPendingResume(loadResume())
   setupMenu()
   createWindow()
+  setupUpdater()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

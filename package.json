@@ -1,6 +1,6 @@
 {
   "name": "atriumshell",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A terminal workspace for running many AI agents and dev servers side by side. Give every terminal a name, color and icon so you can tell them apart.",
   "main": "./out/main/index.js",
   "license": "MIT",
@@ -28,6 +28,7 @@
     "dist:win": "electron-vite build && electron-builder --win"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "node-pty": "^1.1.0"
   },
   "devDependencies": {
@@ -122,7 +123,15 @@
     },
     "dmg": {
       "artifactName": "Atriumshell-${version}-${arch}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ryaleason",
+        "repo": "atriumshell",
+        "releaseType": "release"
+      }
+    ]
   },
   "homepage": "https://github.com/ryaleason/atriumshell",
   "repository": {

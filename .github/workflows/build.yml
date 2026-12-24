@@ -29,14 +29,18 @@ jobs:
             files: |
               release/*.AppImage
               release/*.deb
+              release/latest-linux.yml
           - os: windows-latest
             target: --win
             files: |
               release/*.exe
+              release/*.exe.blockmap
+              release/latest.yml
           - os: macos-latest
             target: --mac
             files: |
               release/*.dmg
+              release/latest-mac.yml
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -74,5 +78,5 @@ jobs:
           TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           shopt -s nullglob
-          files=(release/*.AppImage release/*.deb release/*.exe release/*.dmg)
+          files=(release/*.AppImage release/*.deb release/*.exe release/*.exe.blockmap release/*.dmg release/latest*.yml)
           gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

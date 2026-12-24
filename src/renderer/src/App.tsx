@@ -39,6 +39,7 @@ import Gutters from './components/Gutters'
 import EditDialog from './components/EditDialog'
 import Switcher from './components/Switcher'
 import NameFlash from './components/NameFlash'
+import UpdateButton from './components/UpdateButton'
 
 type DialogState = { mode: 'new'; initial: TerminalConfig } | { mode: 'edit'; initial: TerminalConfig }
 
@@ -508,6 +509,7 @@ export default function App() {
               }
               onDelete={deleteGroup}
             />
+            <UpdateButton />
           </div>
 
           {active ? (

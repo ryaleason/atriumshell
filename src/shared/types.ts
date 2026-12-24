@@ -86,3 +86,12 @@ export interface AppInfo {
   home: string
   version: string
 }
+
+/**
+ * A newer version on GitHub. downloading/ready: this copy updates itself.
+ * available: it can't (a .deb or macOS), so the user downloads it.
+ */
+export interface UpdateStatus {
+  state: 'available' | 'downloading' | 'ready'
+  version: string
+}

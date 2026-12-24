@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AppInfo, SpawnOptions, SpawnResult, Workspace } from '../shared/types'
+import type { AppInfo, SpawnOptions, SpawnResult, UpdateStatus, Workspace } from '../shared/types'
 
 const api = {
   spawn: (opts: SpawnOptions): Promise<SpawnResult> => ipcRenderer.invoke('pty:spawn', opts),
@@ -42,6 +42,14 @@ const api = {
   forgetIncognito: (id: string): void => ipcRenderer.send('incognito:forget', id),
   /** Delete a saved account's sign-ins. */
   forgetAccount: (id: string): void => ipcRenderer.send('account:forget', id),
+  updateStatus: (): Promise<UpdateStatus | null> => ipcRenderer.invoke('update:status'),
+  onUpdateStatus: (cb: (s: UpdateStatus) => void): (() => void) => {
+    const h = (_e: IpcRendererEvent, s: UpdateStatus): void => cb(s)
+    ipcRenderer.on('update:status', h)
+    return () => ipcRenderer.removeListener('update:status', h)
+  },
+  /** Restart into the downloaded update, or open the download page. */
+  installUpdate: (): void => ipcRenderer.send('update:install'),
   /** Bring the window to the front, e.g. after a notification is clicked. */
   focusWindow: (): void => ipcRenderer.send('app:focus')
 }

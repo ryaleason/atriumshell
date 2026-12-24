@@ -1601,3 +1601,22 @@ button.topbar-name:hover {
 .pane-header .account-tag {
   margin-left: 2px;
 }
+
+/* ---------- Update ---------- */
+
+.update-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #2f80ed;
+}
+
+.update-btn:hover {
+  background: #1f6fdb;
+}
